@@ -3,6 +3,7 @@ import { CommentRow } from "../../../../test/types.ts";
 import { usePeople } from "../../../../components/use-people.tsx";
 import { utcDate } from "../../../../lib/common/date.ts";
 import Image from "next/image";
+import { placeholderAvatar } from "../../../../lib/common/placeholder-avatar.ts";
 
 export function RenderComment(props: { el: CommentRow }) {
 	const { people } = usePeople();
@@ -19,7 +20,12 @@ export function RenderComment(props: { el: CommentRow }) {
 						className="rounded-circle"
 					/>
 				) : (
-					<Image src={`/noface.png`} width={64} height={64} alt="No Face" />
+					<Image
+						src={placeholderAvatar(commenter?.sex)}
+						width={64}
+						height={64}
+						alt="No photo"
+					/>
 				)}
 			</div>
 			<div>

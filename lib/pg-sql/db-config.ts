@@ -29,11 +29,11 @@ export async function getDb(): Promise<MagicPgTable> {
 			schema: ["family-tree"],
 		} as unknown as Parameters<typeof pgp>[0]) as unknown as IClient;
 	}
-	// NOTE: the `schema` connection option alone does not put
-	// "family-tree" on the search_path for this pool (verified: removing
-	// this SET breaks queries with `relation "people" does not exist`),
-	// so keep it. Proper fix would be schema-qualifying table names in
-	// the query builder.
+	// TableRef now schema-qualifies its queries (see table-ref.ts), so
+	// this SET is only a safety net for any raw unqualified queries.
+	// (Verified necessary before that fix: the connection `schema`
+	// option alone does not put "family-tree" on the search_path
+	// through the Neon pooler.)
 	await dbConnection.query("SET search_path TO 'family-tree'");
 	const connector = new PostgresConnector(dbConnection);
 	// logger.info(' -- connected');

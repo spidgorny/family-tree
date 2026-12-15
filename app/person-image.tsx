@@ -2,6 +2,7 @@
 import { PersonRowNormalized } from "../test/types.ts";
 import Image from "next/image";
 import { useFiles } from "./person/[id]/photo/person-images.tsx";
+import { placeholderAvatar } from "../lib/common/placeholder-avatar.ts";
 
 export function PersonImage({
 	person,
@@ -43,10 +44,10 @@ export function PersonImage({
 				/>
 			) : (
 				<Image
-					src={`/noface.png`}
+					src={placeholderAvatar(person.sex)}
 					width={width ?? 64}
 					height={width ?? 64}
-					alt="No Face"
+					alt="No photo"
 				/>
 			)}
 		</div>

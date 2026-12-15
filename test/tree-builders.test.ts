@@ -106,7 +106,8 @@ describe("buildChildrenTreeFrom", () => {
 		const withPhoto = tree?.children.find((c) => c.id === "c1");
 		const withoutPhoto = tree?.children.find((c) => c.id === "c2");
 		expect(withPhoto?.imageUrl).toBe("/api/photo/c1");
-		expect(withoutPhoto?.imageUrl).toBeNull();
+		// No photo at all -> sex-matched silhouette placeholder (fixture sex unset -> male).
+		expect(withoutPhoto?.imageUrl).toBe("/noface-male.png");
 	});
 
 	it("terminates on a children cycle", () => {

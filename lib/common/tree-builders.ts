@@ -1,5 +1,6 @@
 import invariant from "tiny-invariant";
 import { PersonRowNormalized } from "../../test/types";
+import { placeholderAvatar } from "./placeholder-avatar";
 
 function birthTime(person: PersonRowNormalized): number {
 	if (!person.bfdate) return Infinity;
@@ -7,13 +8,17 @@ function birthTime(person: PersonRowNormalized): number {
 	return isNaN(t) ? Infinity : t;
 }
 
-function photoUrl(person: PersonRowNormalized): string | null {
+function photoUrl(person: PersonRowNormalized): string {
 	// Serve photos via routes instead of embedding data URLs in the RSC
-	// payload. The chosen default S3 upload wins over the DB preview.
+	// payload. The chosen default S3 upload wins over the DB preview;
+	// people without any photo get a sex-matched silhouette placeholder.
 	if (person.doc?.defaultS3File) {
 		return `/api/s3/${person.id}/${encodeURIComponent(person.doc.defaultS3File)}`;
 	}
-	return person.doc?.preview ? `/api/photo/${person.id}` : null;
+	if (person.doc?.preview) {
+		return `/api/photo/${person.id}`;
+	}
+	return placeholderAvatar(person.sex);
 }
 
 export function buildParentsTreeFrom(

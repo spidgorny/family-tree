@@ -8,6 +8,17 @@ import {
 import invariant from "tiny-invariant";
 import { PostgresConnector } from "./postgres-connector";
 
+const SCHEMA = "family-tree";
+
+/**
+ * Qualify the table name with the schema so queries do not depend on the
+ * connection search_path (unreliable through the Neon pooler, where a
+ * separate SET may land on a different pooled client).
+ */
+function qualifyTable(query: string, table: string): string {
+	return query.replace(`"${table}"`, `"${SCHEMA}"."${table}"`);
+}
+
 export class TableRef<RowType extends { id: string | number }> {
 	TABLE: string;
 	db: PostgresConnector;
@@ -22,8 +33,8 @@ export class TableRef<RowType extends { id: string | number }> {
 	}
 
 	async select(where: Where, options: SqlOptions = {}) {
-		const query = getSelectQuery(this.TABLE, where, options);
-		// console.log(query.query);
+		const built = getSelectQuery(this.TABLE, where, options);
+		const query = { ...built, query: qualifyTable(built.query, this.TABLE) };
 		const res = await this.db.query(query.query, query.values);
 		return res as unknown as RowType[];
 	}
@@ -37,28 +48,35 @@ export class TableRef<RowType extends { id: string | number }> {
 	}
 
 	async insert(data: UpdateSet) {
-		const query = getInsertQuery(this.TABLE, data);
+		const built = getInsertQuery(this.TABLE, data);
+		const query = { ...built, query: qualifyTable(built.query, this.TABLE) };
 		const res = await this.db.query(query.query, query.values);
 		return { ...res, query: query.query, values: query.values };
 	}
 
 	async insertAndSelect(data: UpdateSet) {
-		const query = getInsertQuery(this.TABLE, data);
-		query.query = query.query.slice(0, -1) + " RETURNING id"; // only Postgres
+		const built = getInsertQuery(this.TABLE, data);
+		const query = {
+			...built,
+			query: qualifyTable(built.query, this.TABLE).slice(0, -1) + " RETURNING id", // only Postgres
+		};
 		const res = await this.db.query(query.query, query.values);
-		let firstRow = res.rows[0] as RowType;
+		// pg-promise query() resolves to the rows array for SELECT/RETURNING.
+		const rows = res as unknown as RowType[];
+		let firstRow = rows[0];
 		return this.selectOne({ id: firstRow.id });
 	}
 
 	async update(data: UpdateSet, where: Where) {
-		const query = getUpdateQuery(this.TABLE, data, where);
-		// console.log(query.query, query.values);
+		const built = getUpdateQuery(this.TABLE, data, where);
+		const query = { ...built, query: qualifyTable(built.query, this.TABLE) };
 		const res = await this.db.query(query.query, query.values);
 		return { ...res, query: query.query, values: query.values };
 	}
 
 	async deleteOne(where: Where) {
-		const query = getDeleteQuery(this.TABLE, where);
+		const built = getDeleteQuery(this.TABLE, where);
+		const query = { ...built, query: qualifyTable(built.query, this.TABLE) };
 		const res = await this.db.query(query.query, query.values);
 		return { ...res, query: query.query, values: query.values };
 	}
@@ -78,13 +96,13 @@ export class TableRef<RowType extends { id: string | number }> {
 		conflictColumns: string[],
 		updatePlus: UpdateSet = {},
 	) {
-		const query = getInsertUpdateQuery(
+		const built = getInsertUpdateQuery(
 			this.TABLE,
 			data,
 			conflictColumns,
 			updatePlus,
 		);
-		// console.log(query.query, query.values);
+		const query = { ...built, query: qualifyTable(built.query, this.TABLE) };
 		const res = await this.db.query(query.query, query.values);
 		return { ...res, query: query.query, values: query.values };
 	}

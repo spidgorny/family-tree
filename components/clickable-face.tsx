@@ -2,6 +2,7 @@ import { PersonRow } from "../test/types.ts";
 import Link from "next/link";
 import Image from "next/image";
 import { getPerson } from "../app/person/[id]/form-actions.ts";
+import { placeholderAvatar } from "../lib/common/placeholder-avatar.ts";
 
 export async function ClickableFace(props: { id: string }) {
 	const person = (await getPerson(props.id)) as PersonRow;
@@ -18,7 +19,12 @@ export async function ClickableFace(props: { id: string }) {
 						className="rounded-circle"
 					/>
 				) : (
-					<Image src={`/noface.png`} width={64} height={64} alt="No Face" />
+					<Image
+						src={placeholderAvatar(person.sex)}
+						width={64}
+						height={64}
+						alt="No photo"
+					/>
 				)}
 			</Link>
 			<div>

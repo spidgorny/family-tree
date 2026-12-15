@@ -4,6 +4,7 @@ import Image from "next/image";
 import { PersonRowNormalized } from "../../../../test/types.ts";
 import { useFiles } from "./person-images.tsx";
 import { isSupportedPhoto, uploadPersonPhotos } from "./upload-photos.ts";
+import { placeholderAvatar } from "../../../../lib/common/placeholder-avatar.ts";
 import { setDefaultPhoto } from "../form-actions.ts";
 import { useRouter } from "next/navigation";
 
@@ -54,7 +55,14 @@ export function PersonPhotoCarousel(props: {
 			});
 		}
 		if (result.length === 0) {
-			return [{ key: "noface", kind: "noface", src: "/noface.png", alt: "No photo" }];
+			return [
+				{
+					key: "noface",
+					kind: "noface",
+					src: placeholderAvatar(person.sex),
+					alt: "No photo",
+				},
+			];
 		}
 		// The chosen default photo (♥) is shown first.
 		const defaultIdx = result.findIndex(
