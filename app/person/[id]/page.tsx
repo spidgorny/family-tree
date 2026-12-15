@@ -82,16 +82,20 @@ export default async function PersonPage(props: {
 	let yearsSinceDeath = person.dfdate
 		? `[${((now - person.dfdate.getTime()) / YEAR).toFixed(2)} years ago]`
 		: "";
-	const personProps = {
+	const personProps: Record<string, any> = {
 		"First Name": person.fn,
 		"Middle Name": person.mn,
 		Surname: person.sn,
 		Occupation: person.occu,
-		Birthday: `${utcDate(person.bfdate)} ${age}`,
+		...(person.bfdate
+			? { Birthday: `${utcDate(person.bfdate)} ${age}` }
+			: {}),
 		Location: person.pl_full,
 		Email: person.email,
-		Deathday: `${utcDate(person.dfdate)} ${yearsSinceDeath}`,
-		"Death reason": person.dreason,
+		...(person.dfdate
+			? { Deathday: `${utcDate(person.dfdate)} ${yearsSinceDeath}` }
+			: {}),
+		...(person.dreason ? { "Death reason": person.dreason } : {}),
 		Edited: utcDate(person.de),
 	};
 	const spouseList = person.spouse
