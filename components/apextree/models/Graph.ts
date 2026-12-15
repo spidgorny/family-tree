@@ -9,7 +9,10 @@ import {
 	updateTooltip,
 } from "../utils";
 import { Paper } from "../models/Paper";
-import { DirectionConfig } from "../settings/DirectionConfig";
+import {
+	curvedEdgesVertical,
+	DirectionConfig,
+} from "../settings/DirectionConfig";
 import {
 	FontOptions,
 	NodeOptions,
@@ -47,6 +50,9 @@ export interface TreeNode<N> extends FlextreeNode<N> {
 export class Graph extends Paper {
 	public options: TreeOptions;
 	public rootNode: TreeNode<Node>;
+	/** Bidirectional ("both") layout roots: parents grow up, children grow down. */
+	public parentsRootNode?: TreeNode<Node>;
+	public childrenRootNode?: TreeNode<Node>;
 	public element: HTMLElement;
 	constructor(element: HTMLElement, options: TreeOptions) {
 		super(element, options.width, options.height, options.canvasStyle);
@@ -72,7 +78,188 @@ export class Graph extends Paper {
 		this.rootNode = flexLayout(tree) as any;
 	}
 
-	public renderNode(node: TreeNode<Node>, mainGroup: G) {
+	private layoutTree(data: Node): TreeNode<Node> {
+		const { nodeWidth, nodeHeight, siblingSpacing, childrenSpacing } =
+			this.options;
+		const flexLayout = flextree({
+			nodeSize: () =>
+				[
+					nodeWidth + siblingSpacing,
+					nodeHeight + childrenSpacing,
+				] as [number, number],
+			spacing: 0,
+		});
+		const tree = flexLayout.hierarchy(data);
+		return flexLayout(tree) as any;
+	}
+
+	/**
+	 * Bidirectional layout: `parentsData` renders upward from the shared
+	 * root, `childrenData` renders downward. Both trees are normalized so
+	 * the root node's box sits at (0, 0); parents get negative Y.
+	 */
+	public constructBoth(
+		parentsData: Node | null,
+		childrenData: Node | null,
+	): void {
+		this.parentsRootNode = parentsData
+			? this.layoutTree(parentsData)
+			: undefined;
+		this.childrenRootNode = childrenData
+			? this.layoutTree(childrenData)
+			: undefined;
+		this.rootNode = (this.parentsRootNode ??
+			this.childrenRootNode) as TreeNode<Node>;
+	}
+
+	private upBox(node: TreeNode<Node>): { x: number; y: number } {
+		const root = this.parentsRootNode!;
+		return {
+			x: node.left - root.left,
+			y: root.bottom - node.bottom,
+		};
+	}
+
+	private downBox(node: TreeNode<Node>): { x: number; y: number } {
+		const root = this.childrenRootNode!;
+		return {
+			x: node.left - root.left,
+			y: node.top - root.top,
+		};
+	}
+
+	private combinedEdge(
+		node: TreeNode<Node>,
+		boxOf: (n: TreeNode<Node>) => { x: number; y: number },
+		direction: "up" | "down",
+	): string | null {
+		if (!node.parent) return null;
+		const { nodeWidth, nodeHeight } = this.options;
+		const nodeBox = boxOf(node);
+		const parentBox = boxOf(node.parent);
+		const upper = direction === "down" ? parentBox : nodeBox;
+		const lower = direction === "down" ? nodeBox : parentBox;
+		const target = {
+			x: upper.x + nodeWidth / 2,
+			y: upper.y + nodeHeight,
+		};
+		const source = { x: lower.x + nodeWidth / 2, y: lower.y };
+		return curvedEdgesVertical(source, target, source, { sy: 0 });
+	}
+
+	public fitBothScreen(): void {
+		const { nodeWidth, nodeHeight, siblingSpacing, childrenSpacing } =
+			this.options;
+		let minX = Infinity;
+		let minY = Infinity;
+		let maxX = -Infinity;
+		let maxY = -Infinity;
+		const visit = (
+			root: TreeNode<Node> | undefined,
+			boxOf: (n: TreeNode<Node>) => { x: number; y: number },
+		) => {
+			if (!root) return;
+			root.nodes.forEach((node) => {
+				const box = boxOf(node);
+				minX = Math.min(minX, box.x);
+				minY = Math.min(minY, box.y);
+				maxX = Math.max(maxX, box.x + nodeWidth);
+				maxY = Math.max(maxY, box.y + nodeHeight);
+			});
+		};
+		visit(this.parentsRootNode, (n) => this.upBox(n));
+		visit(this.childrenRootNode, (n) => this.downBox(n));
+		if (!isFinite(minX)) return;
+		const padX = siblingSpacing / 2;
+		const padY = childrenSpacing / 2;
+		this.updateViewBox(
+			minX - padX,
+			minY - padY,
+			maxX - minX + padX * 2,
+			maxY - minY + padY * 2,
+		);
+	}
+
+	public renderBoth(): void {
+		this.clear();
+		const {
+			containerClassName,
+			enableTooltip,
+			tooltipId,
+			fontSize,
+			fontWeight,
+			fontFamily,
+			fontColor,
+		} = this.options;
+		const globalStyle = generateStyles({
+			fontSize,
+			fontWeight,
+			fontFamily,
+			fontColor,
+		});
+		const mainGroup = Paper.drawGroup(0, 0, containerClassName);
+		mainGroup.attr("style", globalStyle);
+		mainGroup.id(containerClassName);
+
+		const drawEdges = (
+			root: TreeNode<Node> | undefined,
+			boxOf: (n: TreeNode<Node>) => { x: number; y: number },
+			direction: "up" | "down",
+		) => {
+			if (!root) return;
+			root.nodes.forEach((node) => {
+				const edge = this.combinedEdge(node, boxOf, direction);
+				if (!edge) return;
+				const path = Paper.drawPath(edge, {
+					id: `${node.data.id}-${node.parent?.data.id}`,
+				});
+				node.edge = path;
+				mainGroup.add(path);
+			});
+		};
+		const drawNodes = (
+			root: TreeNode<Node> | undefined,
+			boxOf: (n: TreeNode<Node>) => { x: number; y: number },
+			skipRoot: boolean,
+		) => {
+			if (!root) return;
+			root.nodes.forEach((node) => {
+				if (skipRoot && node === root) return;
+				this.renderNode(node, mainGroup, boxOf(node));
+			});
+		};
+
+		drawEdges(this.parentsRootNode, (n) => this.upBox(n), "up");
+		drawEdges(this.childrenRootNode, (n) => this.downBox(n), "down");
+		drawNodes(this.parentsRootNode, (n) => this.upBox(n), false);
+		// Skip the duplicated focal node from the children tree.
+		drawNodes(
+			this.childrenRootNode,
+			(n) => this.downBox(n),
+			!!this.parentsRootNode,
+		);
+
+		this.add(mainGroup);
+		this.fitBothScreen();
+		// Combined charts are tall; let users pan/zoom instead of only fit-to-screen.
+		(this.canvas as any).panZoom({
+			zoomFactor: 0.2,
+			zoomMin: 0.05,
+			zoomMax: 5,
+		});
+
+		if (enableTooltip) {
+			const tooltipElement = getTooltip(tooltipId);
+			const body = document.body || document.getElementsByTagName("body")[0];
+			body.append(tooltipElement);
+		}
+	}
+
+	public renderNode(
+		node: TreeNode<Node>,
+		mainGroup: G,
+		pos?: { x: number; y: number },
+	) {
 		const options = this.options;
 		const {
 			nodeWidth,
@@ -100,7 +287,7 @@ export class Graph extends Paper {
 			nodeStyle,
 			nodeClassName,
 		} = { ...options, ...node.data.options } as TreeOptions;
-		const { x, y } = DirectionConfig[options.direction].swap(node);
+		const { x, y } = pos ?? DirectionConfig[options.direction].swap(node);
 
 		const graphInstance = this;
 

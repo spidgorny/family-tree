@@ -156,6 +156,7 @@ function SearchForm() {
 			<input
 				type="search"
 				className="form-control"
+				value={context.q}
 				onChange={(e) => context.onChange(e.target.value)}
 				placeholder="search by name"
 			/>

@@ -4,8 +4,7 @@ import { useContext } from "react";
 import { SearchContext } from "./search-context";
 import { usePeople } from "../components/use-people.tsx";
 import { PersonRow, PersonRowNormalized } from "../test/types.ts";
-import cx from "classnames";
-import { transliterate as tr, slugify } from "transliteration";
+import { transliterate as tr } from "transliteration";
 
 export function PeopleList() {
 	const context = useContext(SearchContext);
@@ -22,18 +21,38 @@ export function PeopleList() {
 			})
 		: people;
 	return (
-		<div
-			className={cx("col-12 col-md-3 py-3 d-md-flex overflow-hidden", {
-				"d-none": !context.q,
-			})}
-		>
-			<ul className="p-0">
-				{searchResults.map((person: PersonRowNormalized) => (
-					<li key={person.id} className="text-nowrap overflow-hidden">
-						<PersonLink person={person} />
-					</li>
-				))}
-			</ul>
+		<div className="col-12 col-md-3 py-3">
+			<div className="card people-list-card">
+				<div className="card-header p-2">
+					<input
+						type="search"
+						className="form-control"
+						placeholder="Search people…"
+						aria-label="Search people"
+						value={context.q}
+						onChange={(e) => context.onChange(e.target.value)}
+					/>
+				</div>
+				<div
+					className="card-body p-0 overflow-y-auto"
+					style={{ maxHeight: "70vh" }}
+				>
+					<ul className="list-group list-group-flush">
+						{searchResults.length === 0 ? (
+							<li className="list-group-item text-muted">No people found</li>
+						) : (
+							searchResults.map((person: PersonRowNormalized) => (
+								<li
+									key={person.id}
+									className="list-group-item text-truncate py-1"
+								>
+									<PersonLink person={person} />
+								</li>
+							))
+						)}
+					</ul>
+				</div>
+			</div>
 		</div>
 	);
 }

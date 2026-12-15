@@ -11,8 +11,11 @@ import { useRouter } from "next/navigation";
 
 export default function ApexTreeClient(props: {
 	id: string;
-	data: Node;
+	data?: Node;
+	parentsData?: Node | null;
+	childrenData?: Node | null;
 	direction?: TreeDirection;
+	highlightId?: string;
 }) {
 	const router = useRouter();
 	const ref = useRef<HTMLDivElement>(null);
@@ -35,8 +38,14 @@ export default function ApexTreeClient(props: {
 				node: Node & PersonRowNormalized & { imageUrl?: string },
 			) => {
 				// console.log(node);
+				const isHighlighted =
+					props.highlightId !== undefined &&
+					node?.id === props.highlightId;
+				const nodeBorder = isHighlighted
+					? "border: 2px solid #39ff14; box-shadow: 0 0 8px #39ff14, 0 0 18px rgba(57,255,20,.55); background-color: #c1f7c1;"
+					: "border: solid 1px silver;";
 				return `<div xmlns="http://www.w3.org/1999/xhtml" style="display:contents; width: 100%; height: 100%;">
-<div style='display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; height: 100%; padding-top: 3px; border: solid 1px silver; border-radius:5px'>
+<div class="person-card" data-person-id="${node?.id}" style='display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; height: 100%; padding-top: 3px; cursor: pointer; ${nodeBorder} border-radius:5px'>
 <div style="flex-grow: 1;">
 ${node.imageUrl ? `<img src="${node.imageUrl}" width="32" height="32" class="rounded-circle d-block mx-auto bg-dark" alt="face"/>` : `<div class="d-block border rounded-circle mx-auto" style="width:32px; height:32px"></div>`}
 <a href="?person=${node?.id}" style="display: block; font-size: 8pt; text-decoration: none; line-height: 0.9em" class="CleverLink">${content}</a>
@@ -79,10 +88,15 @@ ${node.imageUrl ? `<img src="${node.imageUrl}" width="32" height="32" class="rou
 		}
 		svgTreeDiv.innerHTML = "";
 		const tree = new ApexTree(svgTreeDiv, options);
-		tree.render(props.data);
+		if (props.parentsData !== undefined || props.childrenData !== undefined) {
+			tree.renderBoth(props.parentsData ?? null, props.childrenData ?? null);
+		} else if (props.data) {
+			tree.render(props.data);
+		}
 		// console.log(graph);
 		let listener = (e: Event) => {
 			e.preventDefault();
+			e.stopPropagation();
 			let target = e.target as HTMLAnchorElement;
 			console.log("clicked", target);
 			let href = target.getAttribute("href");
@@ -95,10 +109,33 @@ ${node.imageUrl ? `<img src="${node.imageUrl}" width="32" height="32" class="rou
 		[...document.querySelectorAll("a.CleverLink")].map((aHref) => {
 			aHref.addEventListener("click", listener);
 		});
+		// Clicking anywhere else on a node card recenters the chart on that person (updates ?person= in URL).
+		let cardListener = (e: Event) => {
+			const target = e.target as HTMLElement;
+			if (target.closest("a")) {
+				return;
+			}
+			const id = (e.currentTarget as HTMLElement).dataset.personId;
+			if (!id) {
+				return;
+			}
+			// @ts-ignore
+			window.nextRouter.push(`?person=${id}`);
+		};
+		[...document.querySelectorAll<HTMLElement>(".person-card")].forEach(
+			(el) => {
+				el.addEventListener("click", cardListener);
+			},
+		);
 		return () => {
 			[...document.querySelectorAll("a.CleverLink")].map((aHref) => {
 				aHref.removeEventListener("click", listener);
 			});
+			[...document.querySelectorAll<HTMLElement>(".person-card")].forEach(
+				(el) => {
+					el.removeEventListener("click", cardListener);
+				},
+			);
 		};
 	}, []);
 

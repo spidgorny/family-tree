@@ -1,7 +1,6 @@
 import { getPeople, getPerson } from "./person/[id]/form-actions";
 import ApexTreeClient from "./apex-tree-client";
 import { PersonRowNormalized } from "../test/types";
-import { Json } from "spidgorny-react-helpers/debug";
 import invariant from "tiny-invariant";
 import { getPageSession, getPersonByEmail } from "../pages/api/auth/login";
 import Link from "next/link";
@@ -41,16 +40,18 @@ export default async function Home(props: {
 					</Link>
 				</div>
 			</div>
-			<h5>Parents:</h5>
-			<ApexTreeClient key={rootId + "1"} id="1" data={parentsTree} />
-			<h5>Children:</h5>
+			<h5>Family chart:</h5>
+			<div className="text-muted small mb-2">
+				Ancestors above · {person.fullname?.split(" ")[0] ?? "person"} in the
+				middle · descendants below. Drag to pan, scroll to zoom.
+			</div>
 			<ApexTreeClient
-				key={rootId + "2"}
-				id="2"
-				data={childrenTree}
-				direction="top"
+				key={rootId}
+				id="combined"
+				parentsData={parentsTree}
+				childrenData={childrenTree}
+				highlightId={rootId}
 			/>
-			<Json data={parentsTree} />
 		</div>
 	);
 }

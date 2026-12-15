@@ -23,11 +23,13 @@ export default async function PersonPage(props: {
 	const id = (await props.params).id;
 	const person = await getPerson(id);
 	invariant(person, `person not found by id=[${id}]`);
+	// Server component rendered per request, so Date.now() is stable for this render.
+	const now = Date.now(); // eslint-disable-line react-hooks/purity
 	let age = person.bfdate
-		? `[${((Date.now() - person.bfdate.getTime()) / YEAR).toFixed(2)} years ago]`
+		? `[${((now - person.bfdate.getTime()) / YEAR).toFixed(2)} years ago]`
 		: "";
 	let yearsSinceDeath = person.dfdate
-		? `[${((Date.now() - person.dfdate.getTime()) / YEAR).toFixed(2)} years ago]`
+		? `[${((now - person.dfdate.getTime()) / YEAR).toFixed(2)} years ago]`
 		: "";
 	const personProps = {
 		"First Name": person.fn,
@@ -60,25 +62,29 @@ export default async function PersonPage(props: {
 				</div>
 			</div>
 
-			<div className="d-flex justify-content-between align-items-center mb-3">
-				<h1>
-					{person.sex === "1" ? "♂️" : "♀️"} {person?.fullname}
-				</h1>
-				<EditPersonPane person={person} />
-			</div>
-			<div className="d-flex gap-3 flex-column flex-md-row align-items-start">
-				<PersonImage person={person} width={256} />
-				<SimpleTable props={personProps} />
-			</div>
+			<div className="card mb-3 person-details-card">
+				<div className="card-body">
+					<div className="d-flex justify-content-between align-items-center mb-3">
+						<h1>
+							{person.sex === "1" ? "♂️" : "♀️"} {person?.fullname}
+						</h1>
+						<EditPersonPane person={person} />
+					</div>
+					<div className="d-flex gap-3 flex-column flex-md-row align-items-start">
+						<PersonImage person={person} width={256} />
+						<SimpleTable props={personProps} />
+					</div>
 
-			{person.comment && (
-				<pre
-					style={{ whiteSpace: "pre-wrap", backgroundColor: "#888" }}
-					className="p-1"
-				>
-					{person.comment}
-				</pre>
-			)}
+					{person.comment && (
+						<pre
+							style={{ whiteSpace: "pre-wrap", backgroundColor: "#888" }}
+							className="p-1 mt-3"
+						>
+							{person.comment}
+						</pre>
+					)}
+				</div>
+			</div>
 
 			<div className="d-flex justify-content-between align-items-center">
 				<h4 className="mt-3">Descendants</h4>
