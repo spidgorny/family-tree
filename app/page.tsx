@@ -14,8 +14,7 @@ import {
 import invariant from "tiny-invariant";
 import {
 	getPageSession,
-	getPersonByEmail,
-	getPersonById,
+	getSessionPerson,
 } from "../lib/auth-session";
 import Link from "next/link";
 import { PersonImage } from "./person-image.tsx";
@@ -26,11 +25,7 @@ export default async function Home(props: {
 }) {
 	const searchParams = await props.searchParams;
 	const session = await getPageSession();
-	const sessionPerson = session.personId
-		? await getPersonById(session.personId)
-		: session.user
-			? await getPersonByEmail(session.user)
-			: null;
+	const sessionPerson = await getSessionPerson(session);
 	let rootId = searchParams.person ?? sessionPerson?.id ?? "HhMd8ezTTI";
 	const person = await getPerson(rootId);
 	invariant(person, "Person not found");
@@ -48,6 +43,9 @@ export default async function Home(props: {
 					<h4>{person.fullname}</h4>
 				</div>
 				<div>
+					<Link className="btn btn-outline-primary me-2" href="/tree">
+						Whole tree
+					</Link>
 					<Link className="btn btn-outline-info" href={`/person/${person.id}`}>
 						more
 					</Link>

@@ -378,6 +378,11 @@
     "@babel/helper-string-parser" "^7.29.20"
     "@babel/helper-validator-identifier" "^7.29.20"
 
+"@balkangraph/familytree.js@^1.9.51":
+  version "1.9.51"
+  resolved "https://registry.yarnpkg.com/@balkangraph/familytree.js/-/familytree.js-1.9.51.tgz#143647b639b40e4e50e51c868ca0d17ef28aedb2"
+  integrity sha512-Z7BTU1YTEbVKzDp6Gw67eqqmDUTf+PvoZ6AJ2ysDgPaXA+wYcK8jFHjq+Lw6edFw9OCIZZuBGzEgG0pFFKBJxw==
+
 "@cacheable/memory@^2.2.0":
   version "2.2.0"
   resolved "https://registry.yarnpkg.com/@cacheable/memory/-/memory-2.2.0.tgz#72aeb8b051f6d597d10ac8595b94ad8302bd2239"

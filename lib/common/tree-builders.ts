@@ -8,7 +8,7 @@ function birthTime(person: PersonRowNormalized): number {
 	return isNaN(t) ? Infinity : t;
 }
 
-function photoUrl(person: PersonRowNormalized): string {
+export function photoUrlForPerson(person: PersonRowNormalized): string {
 	// Serve photos via routes instead of embedding data URLs in the RSC
 	// payload. The chosen default S3 upload wins over the DB preview;
 	// people without any photo get a sex-matched silhouette placeholder.
@@ -56,7 +56,7 @@ export function buildParentsTreeFrom(
 		id: rootPerson.id,
 		name: rootPerson.fullname,
 		sex: rootPerson.sex,
-		imageUrl: photoUrl(rootPerson),
+		imageUrl: photoUrlForPerson(rootPerson),
 		children: [mother, father].filter(Boolean),
 	};
 
@@ -94,7 +94,7 @@ export function buildChildrenTreeFrom(
 		id: rootPerson.id,
 		name: rootPerson.fullname,
 		sex: rootPerson.sex,
-		imageUrl: photoUrl(rootPerson),
+		imageUrl: photoUrlForPerson(rootPerson),
 		children,
 	};
 

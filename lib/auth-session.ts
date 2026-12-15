@@ -34,3 +34,14 @@ export async function getPersonById(id: string) {
 	const db = await getDb();
 	return await db.people.selectOne({ id });
 }
+
+/** Resolve the signed-in person from a session (by personId, legacy email fallback). */
+export async function getSessionPerson(session: ServerSession) {
+	if (session.personId) {
+		return getPersonById(session.personId);
+	}
+	if (session.user) {
+		return getPersonByEmail(session.user);
+	}
+	return null;
+}
