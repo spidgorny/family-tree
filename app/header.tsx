@@ -1,6 +1,12 @@
 "use client";
 import axios from "axios";
-import { PropsWithChildren, useContext, useEffect, useState } from "react";
+import {
+	PropsWithChildren,
+	useContext,
+	useEffect,
+	useId,
+	useState,
+} from "react";
 import Link from "next/link";
 import { useClientSession } from "../lib/use-client-session";
 import { SearchContext } from "./search-context";
@@ -87,15 +93,14 @@ function SignIn(props: { onSuccess: () => void }) {
 
 function SignInForm(props: { onSuccess: () => void }) {
 	const [error, setError] = useState<Error | null>(null);
+	const uid = useId().replace(/:/g, "");
 
 	const signIn = async (e: any) => {
 		e.preventDefault();
 		setError(null);
 		const data = Object.fromEntries(new FormData(e.target).entries());
-		console.log("sign in", data);
 		try {
-			const res = await axios.post("/api/auth/login", data);
-			console.log("POST /login", res);
+			await axios.post("/api/auth/login", data);
 			props.onSuccess();
 		} catch (e) {
 			console.error(e);
@@ -107,30 +112,43 @@ function SignInForm(props: { onSuccess: () => void }) {
 
 	return (
 		<form onSubmit={signIn}>
-			<label className="d-block form-floating mb-3">
-				Email address
+			<div className="mb-3">
+				<label htmlFor={`${uid}-email`} className="form-label">
+					Email address
+				</label>
 				<input
+					id={`${uid}-email`}
 					type="email"
 					name="email"
-					className="form-control p-2 h-auto" style={{minHeight: 'auto'}}
+					className="form-control"
 					placeholder="name@example.com"
+					autoComplete="email"
+					required
 				/>
-			</label>
-			<label className="d-block form-floating mb-3">
-				Date of Birth
+			</div>
+			<div className="mb-3">
+				<label htmlFor={`${uid}-dob`} className="form-label">
+					Date of birth
+				</label>
 				<input
+					id={`${uid}-dob`}
 					type="date"
 					name="dateOfBirth"
-					className="form-control p-2 h-auto" style={{minHeight: 'auto'}}
-					placeholder="2020-01-01"
+					className="form-control"
+					autoComplete="bday"
+					required
 				/>
-			</label>
+			</div>
 
 			<button className="btn btn-primary w-100 py-2" type="submit">
 				Sign in
 			</button>
 
-			{error && <div className="alert alert-danger mt-3">{error.message}</div>}
+			{error && (
+				<div className="alert alert-danger mt-3 mb-0" role="alert">
+					{error.message}
+				</div>
+			)}
 		</form>
 	);
 }
@@ -175,12 +193,24 @@ export function LoginGuard(props: PropsWithChildren<{ blank?: boolean }>) {
 	}
 
 	return (
-		<div className="d-flex flex-column align-items-center gap-5 justify-content-center my-5 py-5 border rounded">
-			<p>
-				Here&apos;s the family tree of various people related to the family name
-				Pidgornyy/Sigayeva
-			</p>
-			<SignInOrOut />
+		<div className="d-flex justify-content-center px-3 py-5">
+			<div
+				className="card shadow-sm login-card"
+				style={{ maxWidth: 420, width: "100%" }}
+			>
+				<div className="card-body p-4 p-sm-5">
+					<div className="text-center mb-4">
+						<div style={{ fontSize: "2.5rem" }} aria-hidden="true">
+							🌲
+						</div>
+						<h4 className="mb-1">Family Tree</h4>
+						<p className="text-muted mb-0">
+							Sign in to continue to the Pidgornyy/Sigayeva family tree
+						</p>
+					</div>
+					<SignInForm onSuccess={() => session.mutate()} />
+				</div>
+			</div>
 		</div>
 	);
 }

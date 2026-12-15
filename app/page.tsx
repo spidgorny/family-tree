@@ -1,4 +1,11 @@
+import type { Metadata } from "next";
 import { getPeople, getPerson } from "./person/[id]/form-actions";
+
+export const metadata: Metadata = {
+	title: { absolute: "Family chart | Family Tree" },
+	description:
+		"Combined family chart — ancestors above and descendants below the selected person.",
+};
 import ApexTreeClient from "./apex-tree-client";
 import { PersonRowNormalized } from "../test/types";
 import invariant from "tiny-invariant";

@@ -1,6 +1,8 @@
 "use server";
 
 import Image from "next/image";
+import type { Metadata } from "next";
+import { cache } from "react";
 import { SimpleTable } from "../../../components/simple-table.tsx";
 import { ClickableFace } from "../../../components/clickable-face.tsx";
 import { AddSpousePane } from "./spouse/add-spouse-pane.tsx";
@@ -17,11 +19,56 @@ import { PersonImage } from "../../person-image.tsx";
 
 const YEAR = 365 * 24 * 60 * 60 * 1000;
 
+const getPersonCached = cache(getPerson);
+
+export async function generateMetadata(props: {
+	params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+	try {
+		const id = (await props.params).id;
+		const person = await getPersonCached(id);
+		if (!person) {
+			return { title: "Person not found" };
+		}
+		const birth = utcDate(person.bfdate);
+		const death = utcDate(person.dfdate);
+		const lifespan = birth
+			? death
+				? `${birth} – ${death}`
+				: `born ${birth}`
+			: death
+				? `died ${death}`
+				: "";
+		const parts = [lifespan, person.pl_full, person.occu].filter(
+			Boolean,
+		) as string[];
+		const description = parts.length
+			? `${person.fullname} · ${parts.join(" · ")}`
+			: `${person.fullname} — family tree profile`;
+		return {
+			title: person.fullname,
+			description,
+			openGraph: {
+				title: person.fullname,
+				description,
+				type: "website",
+			},
+			twitter: {
+				card: "summary",
+				title: person.fullname,
+				description,
+			},
+		};
+	} catch {
+		return { title: "Family Tree" };
+	}
+}
+
 export default async function PersonPage(props: {
 	params: Promise<{ id: string }>;
 }) {
 	const id = (await props.params).id;
-	const person = await getPerson(id);
+	const person = await getPersonCached(id);
 	invariant(person, `person not found by id=[${id}]`);
 	// Server component rendered per request, so Date.now() is stable for this render.
 	const now = Date.now(); // eslint-disable-line react-hooks/purity
@@ -65,7 +112,7 @@ export default async function PersonPage(props: {
 			<div className="card mb-3 person-details-card">
 				<div className="card-body">
 					<div className="d-flex justify-content-between align-items-center mb-3">
-						<h1>
+						<h1 className="card-title fs-3 mb-0">
 							{person.sex === "1" ? "♂️" : "♀️"} {person?.fullname}
 						</h1>
 						<EditPersonPane person={person} />
