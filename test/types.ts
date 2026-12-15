@@ -31,6 +31,9 @@ export interface PersonRow {
 	pl_short?: string;
 	doc?: {
 		preview: string;
+		file?: string;
+		/** Basename of the S3 upload chosen as this person's default photo. */
+		defaultS3File?: string;
 	};
 	comment: string;
 	sn: string;

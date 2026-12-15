@@ -10,6 +10,7 @@ import {
 } from "../../../test/types";
 import invariant from "tiny-invariant";
 import { getMySession, getPageSession } from "../../../lib/auth-session";
+import { getS3Storage } from "../../../lib/S3Storage.ts";
 
 export async function savePerson(id: string, formData: FormData) {
 	const data = Object.fromEntries(formData.entries()) as Record<string, any>;
@@ -22,6 +23,37 @@ export async function savePerson(id: string, formData: FormData) {
 	};
 	await db.people.update(payload, { id });
 	revalidatePath(`/person/${id}`);
+	return "ok";
+}
+
+/**
+ * Sets (or clears, with null) the person's default photo among their
+ * S3 uploads. Stored as doc.defaultS3File (basename).
+ */
+export async function setDefaultPhoto(
+	personId: string,
+	fileName: string | null,
+) {
+	const session = await getPageSession();
+	invariant(session.user, "Access denied. No user.");
+	const db = await getDb();
+	const person = await db.people.selectOne({ id: personId });
+	invariant(person, "person not found");
+	if (fileName !== null) {
+		const storageFolder = process.env.STORAGE_FOLDER;
+		const s3 = getS3Storage();
+		const files = await s3.list(`${storageFolder}/${personId}/`);
+		const exists = files.some(
+			(f) => f.key === `${storageFolder}/${personId}/${fileName}`,
+		);
+		invariant(exists, "photo not found");
+	}
+	await db.people.update(
+		{ doc: { ...person.doc, defaultS3File: fileName ?? undefined } },
+		{ id: personId },
+	);
+	revalidatePath(`/person/${personId}`);
+	revalidatePath("/");
 	return "ok";
 }
 

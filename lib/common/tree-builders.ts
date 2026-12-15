@@ -8,8 +8,11 @@ function birthTime(person: PersonRowNormalized): number {
 }
 
 function photoUrl(person: PersonRowNormalized): string | null {
-	// Serve the (base64) preview via the photo route instead of embedding
-	// data URLs for every node in the RSC payload.
+	// Serve photos via routes instead of embedding data URLs in the RSC
+	// payload. The chosen default S3 upload wins over the DB preview.
+	if (person.doc?.defaultS3File) {
+		return `/api/s3/${person.id}/${encodeURIComponent(person.doc.defaultS3File)}`;
+	}
 	return person.doc?.preview ? `/api/photo/${person.id}` : null;
 }
 

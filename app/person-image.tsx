@@ -13,7 +13,12 @@ export function PersonImage({
 	const { data: currentPhotos } = useFiles(person.id);
 
 	if (currentPhotos.length > 0) {
-		const x = currentPhotos[0];
+		const x =
+			currentPhotos.find(
+				(f) =>
+					person.doc?.defaultS3File &&
+					f.key.endsWith(`/${person.doc.defaultS3File}`),
+			) ?? currentPhotos[0];
 		const [_, folder, fileName] = x?.key?.split("/");
 		return (
 			<Image

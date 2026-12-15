@@ -4,9 +4,13 @@ import Image from "next/image";
 import { PersonRowNormalized } from "../../../../test/types.ts";
 import { useFiles } from "./person-images.tsx";
 import { isSupportedPhoto, uploadPersonPhotos } from "./upload-photos.ts";
+import { setDefaultPhoto } from "../form-actions.ts";
+import { useRouter } from "next/navigation";
 
 interface Slide {
 	key: string;
+	kind: "preview" | "s3" | "noface";
+	fileName?: string;
 	src: string;
 	alt: string;
 }
@@ -32,6 +36,7 @@ export function PersonPhotoCarousel(props: {
 		if (person.doc?.preview) {
 			result.push({
 				key: `preview:${person.id}`,
+				kind: "preview",
 				src: `/api/photo/${person.id}`,
 				alt: `${person.fullname} photo`,
 			});
@@ -42,16 +47,24 @@ export function PersonPhotoCarousel(props: {
 			const fileName = parts[parts.length - 1];
 			result.push({
 				key: x.key,
+				kind: "s3",
+				fileName,
 				src: `/api/s3/${folder}/${encodeURIComponent(fileName)}`,
 				alt: fileName,
 			});
 		}
 		if (result.length === 0) {
-			result.push({
-				key: "noface",
-				src: "/noface.png",
-				alt: "No photo",
-			});
+			return [{ key: "noface", kind: "noface", src: "/noface.png", alt: "No photo" }];
+		}
+		// The chosen default photo (♥) is shown first.
+		const defaultIdx = result.findIndex(
+			(s) => s.kind === "s3" && s.fileName === person.doc?.defaultS3File,
+		);
+		if (defaultIdx > 0) {
+			return [
+				result[defaultIdx],
+				...result.filter((_, i) => i !== defaultIdx),
+			];
 		}
 		return result;
 	}, [person, s3Files]);
@@ -80,6 +93,32 @@ export function PersonPhotoCarousel(props: {
 
 	const goTo = (i: number) =>
 		setIndex(((i % slides.length) + slides.length) % slides.length);
+
+	const router = useRouter();
+	const [settingDefault, setSettingDefault] = useState(false);
+	const active = slides[index];
+	// Slides are ordered default-first, so slide 0 is the default photo.
+	const isDefault = active?.key === slides[0]?.key;
+	const heartDisabled =
+		settingDefault ||
+		active?.kind === "noface" ||
+		(active?.kind === "preview" && !person.doc?.defaultS3File);
+	const onHeartClick = async () => {
+		if (heartDisabled || !active) return;
+		setSettingDefault(true);
+		try {
+			const fileName =
+				active.kind === "s3" && !isDefault ? (active.fileName ?? null) : null;
+			await setDefaultPhoto(person.id, fileName);
+			// The chosen photo becomes slide 0 after refresh; stay on it.
+			setIndex(0);
+			router.refresh();
+		} catch (e) {
+			console.error(e);
+		} finally {
+			setSettingDefault(false);
+		}
+	};
 
 	const handleFiles = async (fileList: FileList | File[]) => {
 		const accepted = [...fileList].filter(isSupportedPhoto);
@@ -154,6 +193,23 @@ export function PersonPhotoCarousel(props: {
 					// the image optimizer fetches without the session cookie.
 					unoptimized
 				/>
+				{active?.kind !== "noface" && (
+					<button
+						type="button"
+						className={`btn btn-light border btn-sm position-absolute top-0 end-0 m-2 rounded-circle px-2 ${
+							isDefault ? "text-danger" : "text-secondary"
+						}`}
+						style={{ zIndex: 6 }}
+						aria-label={
+							isDefault ? "Default photo" : "Set as default photo"
+						}
+						title={isDefault ? "Default photo" : "Set as default photo"}
+						disabled={heartDisabled}
+						onClick={onHeartClick}
+					>
+						{isDefault ? "♥" : "♡"}
+					</button>
+				)}
 				{dragActive && (
 					<div className="position-absolute top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center bg-white bg-opacity-75">
 						<span className="fw-bold text-primary">
