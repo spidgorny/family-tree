@@ -1,6 +1,7 @@
 "use server";
 
 import Image from "next/image";
+import Link from "next/link";
 import type { Metadata } from "next";
 import { cache } from "react";
 import { SimpleTable } from "../../../components/simple-table.tsx";
@@ -124,7 +125,15 @@ export default async function PersonPage(props: {
 					<h1 className="card-title fs-3 mb-0">
 						{person.sex === "1" ? "♂️" : "♀️"} {person?.fullname}
 					</h1>
-					<EditPersonPane person={person} />
+					<div className="d-flex gap-2 align-items-center">
+						<Link
+							href={`/changelog?person=${person.id}`}
+							className="btn btn-outline-secondary btn-sm text-nowrap"
+						>
+							History
+						</Link>
+						<EditPersonPane person={person} />
+					</div>
 				</div>
 				<div className="card-body">
 					<div className="d-flex gap-3 flex-column flex-md-row align-items-start">

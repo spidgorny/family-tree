@@ -11,10 +11,12 @@ import {
 import invariant from "tiny-invariant";
 import { getMySession, getPageSession } from "../../../lib/auth-session";
 import { getS3Storage } from "../../../lib/S3Storage.ts";
+import { logChange, logFieldChanges } from "../../../lib/change-log";
 
 export async function savePerson(id: string, formData: FormData) {
 	const data = Object.fromEntries(formData.entries()) as Record<string, any>;
 	const db = await getDb();
+	const before = (await db.people.selectOne({ id })) as PersonRow | undefined;
 	let payload = {
 		...data,
 		bfdate: data.bfdate || null,
@@ -22,6 +24,12 @@ export async function savePerson(id: string, formData: FormData) {
 		de: new Date(),
 	};
 	await db.people.update(payload, { id });
+	await logFieldChanges({
+		personId: id,
+		personName: before?.fullname,
+		before: (before ?? {}) as Record<string, unknown>,
+		after: payload as Record<string, unknown>,
+	});
 	revalidatePath(`/person/${id}`);
 	return "ok";
 }
@@ -52,6 +60,14 @@ export async function setDefaultPhoto(
 		{ doc: { ...person.doc, defaultS3File: fileName ?? undefined } },
 		{ id: personId },
 	);
+	await logChange({
+		personId,
+		personName: person.fullname,
+		action: "set_default_photo",
+		field: "default photo",
+		oldValue: person.doc?.defaultS3File ?? "(main preview)",
+		newValue: fileName ?? "(main preview)",
+	});
 	revalidatePath(`/person/${personId}`);
 	revalidatePath("/");
 	return "ok";
@@ -119,6 +135,12 @@ export async function appendSpouse(to: string, formData: FormData) {
 		},
 		{ id: data.spouseId },
 	);
+	await logChange({
+		personId: to,
+		personName: person.fullname,
+		action: "add_spouse",
+		newValue: spouse.fullname,
+	});
 	revalidatePath(`/person/${to}`);
 	return "ok";
 }
@@ -155,6 +177,21 @@ export async function addSpouse(to: string, formData: FormData) {
 		},
 		{ id: to },
 	);
+	const newPersonName =
+		(data.fullname as string) ||
+		[data.fn, data.mn, data.sn].filter(Boolean).join(" ");
+	await logChange({
+		personId: newPerson.id,
+		personName: newPersonName,
+		action: "add_person",
+		newValue: "created",
+	});
+	await logChange({
+		personId: to,
+		personName: person.fullname,
+		action: "add_spouse",
+		newValue: newPersonName,
+	});
 	revalidatePath(`/person/${to}`);
 	return "ok";
 }
@@ -198,6 +235,20 @@ export async function addChild(
 		de: new Date(),
 	};
 	await db.people.update(updateChild, { id: data.childId });
+	await logChange({
+		personId: to,
+		personName: person.fullname,
+		action: "add_child",
+		newValue: child.fullname,
+	});
+	await logChange({
+		personId: child.id,
+		personName: child.fullname,
+		action: "update",
+		field: fatherOrMother,
+		oldValue: child[fatherOrMother]?.id ?? null,
+		newValue: person.id,
+	});
 	revalidatePath(`/person/${to}`);
 	return "ok";
 }
@@ -207,6 +258,7 @@ export async function addParent(id: string, type: string, formData: FormData) {
 	const db = await getDb();
 	const person = await getPerson(data.parentId);
 	invariant(person, "person missing");
+	const childPerson = await getPerson(id);
 
 	const fatherOrMother = person.sex === "1" ? "father" : "mother";
 	let updateChild = {
@@ -216,6 +268,14 @@ export async function addParent(id: string, type: string, formData: FormData) {
 		de: new Date(),
 	};
 	await db.people.update(updateChild, { id });
+	await logChange({
+		personId: id,
+		personName: childPerson?.fullname,
+		action: "add_parent",
+		field: fatherOrMother,
+		oldValue: childPerson?.[fatherOrMother]?.id ?? null,
+		newValue: person.fullname,
+	});
 	revalidatePath(`/person/${id}`);
 	return "ok";
 }
@@ -231,6 +291,14 @@ export async function addPerson(formData: FormData) {
 		di: new Date(),
 	};
 	await db.people.insert(newPerson);
+	await logChange({
+		personId: newPerson.id,
+		personName:
+			data.fullname ||
+			[data.fn, data.mn, data.sn].filter(Boolean).join(" "),
+		action: "add_person",
+		newValue: "created",
+	});
 	revalidatePath(`/person/[id]`);
 	return "ok";
 }
@@ -249,6 +317,11 @@ export async function addComment(personId: string, formData: FormData) {
 		...data,
 	};
 	await db.comments.insert(newComment);
+	await logChange({
+		personId,
+		action: "add_comment",
+		newValue: data.bodytext ?? null,
+	});
 	revalidatePath(`/person/[id]`);
 	return "ok";
 }

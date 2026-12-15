@@ -4,6 +4,7 @@ import path from "path";
 import { revalidatePath } from "next/cache";
 import { routeHandler } from "../../route-handler.ts";
 import { getPerson } from "../../../person/[id]/form-actions";
+import { logChange } from "../../../../lib/change-log";
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
 const ALLOWED_EXTENSIONS = new Set([".jpg", ".jpeg", ".png", ".gif"]);
@@ -53,6 +54,13 @@ export async function POST(req: NextRequest) {
 				let Key = `${storageFolder}/${prefix}/${basename}`;
 				await s3.put(Key, Buffer.from(await file.arrayBuffer()), file.type);
 				results.push(Key);
+				await logChange({
+					personId: prefix,
+					personName: person.fullname,
+					action: "photo_upload",
+					field: "photo",
+					newValue: basename,
+				});
 			} catch (err) {
 				console.error(err);
 				errors.push(`${basename}: upload failed`);

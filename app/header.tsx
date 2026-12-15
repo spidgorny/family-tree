@@ -52,6 +52,12 @@ function SignInOrOut() {
 	if (session.user) {
 		return (
 			<div className="d-flex gap-3 align-items-center">
+				<Link
+					href="/changelog"
+					className="text-white text-decoration-none text-nowrap"
+				>
+					Changes
+				</Link>
 				<div>
 					<Link
 						href={`/person/${session.user.id}`}
