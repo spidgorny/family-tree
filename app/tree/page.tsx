@@ -2,11 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getPeople } from "../person/[id]/form-actions";
 import { getPageSession, getSessionPerson } from "../../lib/auth-session";
-import { photoUrlForPerson } from "../../lib/common/tree-builders";
-import {
-	WholeTreeChart,
-	type WholeTreeNode,
-} from "../../components/whole-tree-chart";
+import { layoutWholeTree } from "../../lib/common/whole-tree-layout";
+import { WholeTreeGraph } from "../../components/whole-tree-graph";
 
 export const metadata: Metadata = {
 	title: "Whole tree",
@@ -18,28 +15,7 @@ export default async function WholeTreePage() {
 	const session = await getPageSession();
 	const sessionPerson = await getSessionPerson(session);
 	const people = await getPeople();
-	const ids = new Set(people.map((p) => p.id));
-
-	// Filter spouse/parent references to people that actually exist
-	// (drops legacy phantom spouse placeholders such as "aaa").
-	const nodes: WholeTreeNode[] = people.map((p) => {
-		const pids = Array.from(
-			new Set(
-				(p.spouse ?? [])
-					.map((s) => s.id)
-					.filter((id) => id && id !== p.id && ids.has(id)),
-			),
-		);
-		return {
-			id: p.id,
-			...(pids.length ? { pids } : {}),
-			...(p.father?.id && ids.has(p.father.id) ? { fid: p.father.id } : {}),
-			...(p.mother?.id && ids.has(p.mother.id) ? { mid: p.mother.id } : {}),
-			name: p.fullname,
-			gender: p.sex === "0" || p.sex === "F" ? "female" : "male",
-			img: photoUrlForPerson(p),
-		};
-	});
+	const layout = layoutWholeTree(people);
 
 	return (
 		<div>
@@ -50,13 +26,16 @@ export default async function WholeTreePage() {
 				</Link>
 			</div>
 			<div className="text-muted small mb-2">
-				All {people.length} people in one chart, centered on you. Drag to
-				pan, scroll to zoom, click a person to open their page. Use the
-				expand buttons on cards (or the toolbar) to unfold other branches.
+				All {people.length} people in one chart, fitted to screen. Drag to
+				pan, scroll to zoom, click a person to open their page. Use “Center
+				on me” to jump to yourself (highlighted in neon).
 			</div>
 			<div className="card">
 				<div className="card-body p-0">
-					<WholeTreeChart nodes={nodes} centerId={sessionPerson?.id} />
+					<WholeTreeGraph
+						layout={layout}
+						focusPersonId={sessionPerson?.id}
+					/>
 				</div>
 			</div>
 		</div>
