@@ -21,6 +21,15 @@ export default function ApexTreeClient(props: {
 }) {
 	const router = useRouter();
 	const ref = useRef<HTMLDivElement>(null);
+	const graphRef = useRef<any>(null);
+
+	const zoomBy = (factor: number) => {
+		const canvas = graphRef.current?.canvas;
+		if (!canvas) return;
+		const current = canvas.zoom() as number;
+		const next = Math.min(5, Math.max(0.05, current * factor));
+		canvas.zoom(next);
+	};
 
 	useEffect(() => {
 		// @ts-ignore
@@ -53,7 +62,7 @@ export default function ApexTreeClient(props: {
 <div class="person-card" data-person-id="${node?.id}" style='display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; height: 100%; padding-top: 3px; cursor: pointer; ${nodeBorder} border-radius:5px'>
 <div style="flex-grow: 1;">
 ${node.imageUrl ? `<img src="${node.imageUrl}" width="32" height="32" class="rounded-circle d-block mx-auto bg-dark" alt="face"/>` : `<div class="d-block border rounded-circle mx-auto" style="width:32px; height:32px"></div>`}
-<a href="${nameHref}" style="display: block; font-size: 8pt; text-decoration: none; line-height: 0.9em" class="CleverLink">${content}</a>
+<a href="${nameHref}" style="display: block; font-size: 9pt; text-decoration: none; line-height: 0.9em" class="CleverLink">${content}</a>
 </div>
 <div style="min-height: 0.5em; width: 100%; background-color: ${node?.sex === "1" ? "#8dd7fe" : "#e0b9fe"}; font-size: 8pt">
 <a href="/person/${node?.id}" style="text-decoration: none" class="CleverLink">&gt; more</a>
@@ -94,9 +103,12 @@ ${node.imageUrl ? `<img src="${node.imageUrl}" width="32" height="32" class="rou
 		svgTreeDiv.innerHTML = "";
 		const tree = new ApexTree(svgTreeDiv, options);
 		if (props.parentsData !== undefined || props.childrenData !== undefined) {
-			tree.renderBoth(props.parentsData ?? null, props.childrenData ?? null);
+			graphRef.current = tree.renderBoth(
+				props.parentsData ?? null,
+				props.childrenData ?? null,
+			);
 		} else if (props.data) {
-			tree.render(props.data);
+			graphRef.current = tree.render(props.data);
 		}
 		let listener = (e: Event) => {
 			e.preventDefault();
@@ -145,10 +157,33 @@ ${node.imageUrl ? `<img src="${node.imageUrl}" width="32" height="32" class="rou
 	}, []);
 
 	return (
-		<div
-			id={`svg-tree-${props.id}`}
-			ref={ref}
-			style={{ maxWidth: "100%" }}
-		></div>
+		<div style={{ position: "relative", maxWidth: "100%" }}>
+			<div
+				className="position-absolute top-0 end-0 d-flex flex-column gap-1 p-2"
+				style={{ zIndex: 5 }}
+			>
+				<button
+					type="button"
+					className="btn btn-light border btn-sm px-2"
+					aria-label="Zoom in"
+					onClick={() => zoomBy(1.3)}
+				>
+					+
+				</button>
+				<button
+					type="button"
+					className="btn btn-light border btn-sm px-2"
+					aria-label="Zoom out"
+					onClick={() => zoomBy(1 / 1.3)}
+				>
+					−
+				</button>
+			</div>
+			<div
+				id={`svg-tree-${props.id}`}
+				ref={ref}
+				style={{ maxWidth: "100%" }}
+			></div>
+		</div>
 	);
 }

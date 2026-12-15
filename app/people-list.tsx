@@ -5,10 +5,20 @@ import { SearchContext } from "./search-context";
 import { usePeople } from "../components/use-people.tsx";
 import { PersonRow, PersonRowNormalized } from "../test/types.ts";
 import { transliterate as tr } from "transliteration";
+import { useState } from "react";
+import { useMediaQuery } from "usehooks-ts";
 
 export function PeopleList() {
 	const context = useContext(SearchContext);
 	const { people } = usePeople();
+	// On mobile the list starts collapsed so the chart/content is visible
+	// immediately; the toggle in the card header expands it. Desktop
+	// (≥768px) always shows the list.
+	const isLargeScreen = useMediaQuery("(min-width: 768px)", {
+		defaultValue: true,
+	});
+	const [mobileOpen, setMobileOpen] = useState(false);
+	const open = !!isLargeScreen || mobileOpen;
 	let searchString = context.q.toLowerCase();
 	const searchResults = context.q
 		? people.filter((x: PersonRowNormalized) => {
@@ -23,20 +33,30 @@ export function PeopleList() {
 	return (
 		<div className="col-12 col-md-3 py-3">
 			<div className="card people-list-card">
-				<div className="card-header p-2">
+				<div className="card-header p-2 d-flex gap-2 align-items-center">
 					<input
 						type="search"
-						className="form-control"
+						className="form-control flex-grow-1"
 						placeholder="Search people…"
 						aria-label="Search people"
 						value={context.q}
 						onChange={(e) => context.onChange(e.target.value)}
 					/>
+					<button
+						type="button"
+						className="btn btn-outline-secondary btn-sm d-md-none text-nowrap"
+						onClick={() => setMobileOpen((v) => !v)}
+						aria-expanded={open}
+						aria-label="Toggle people list"
+					>
+						{open ? "▲" : "▼"}
+					</button>
 				</div>
-				<div
-					className="card-body p-0 overflow-y-auto"
-					style={{ maxHeight: "70vh" }}
-				>
+				{open && (
+					<div
+						className="card-body p-0 overflow-y-auto"
+						style={{ maxHeight: "70vh" }}
+					>
 					<ul className="list-group list-group-flush">
 						{searchResults.length === 0 ? (
 							<li className="list-group-item text-muted">No people found</li>
@@ -50,8 +70,9 @@ export function PeopleList() {
 								</li>
 							))
 						)}
-					</ul>
-				</div>
+						</ul>
+					</div>
+				)}
 			</div>
 		</div>
 	);

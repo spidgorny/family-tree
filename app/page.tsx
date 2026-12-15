@@ -56,7 +56,8 @@ export default async function Home(props: {
 			<h5>Family chart:</h5>
 			<div className="text-muted small mb-2">
 				Ancestors above · {person.fn || "person"} in the
-				middle · descendants below. Drag to pan, scroll to zoom.
+				middle · descendants below. Drag to pan, scroll or use +/− to zoom.
+				Click a person to recenter the chart on them.
 			</div>
 			<ApexTreeClient
 				key={rootId}

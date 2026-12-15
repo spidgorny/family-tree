@@ -29,8 +29,9 @@ export async function getDb(): Promise<MagicPgTable> {
 			schema: ["family-tree"],
 		} as unknown as Parameters<typeof pgp>[0]) as unknown as IClient;
 	}
-	// console.log({ dbConnection });
-	await dbConnection.query("SET search_path TO 'family-tree'");
+	// search_path is set per-connection via the `schema` connection option
+	// above; a separate SET would only apply to whichever pooled client
+	// happened to run it.
 	const connector = new PostgresConnector(dbConnection);
 	// logger.info(' -- connected');
 	const target = new MagicPgTable(connector);

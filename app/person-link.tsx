@@ -17,12 +17,15 @@ export function PersonLink(props: { person: PersonRowNormalized }) {
 				isActive ? "fw-bold text-decoration-underline" : "text-decoration-none"
 			}
 		>
-			<span className="me-1">
+			<span className="me-1" aria-hidden="true">
 				{props.person.sex === "1" ? (
 					<span className="text-danger">♂️</span>
 				) : (
 					<span className="text-info">♀️</span>
 				)}
+			</span>
+			<span className="visually-hidden">
+				{props.person.sex === "1" ? "Male" : "Female"}:
 			</span>
 			{props.person.fullname}
 		</Link>

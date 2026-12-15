@@ -152,6 +152,10 @@ export default async function PersonPage(props: {
 			<CommentList person={person} className="mb-3" />
 
 			<h4 className="mt-3">Descendants chart</h4>
+			<div className="text-muted small mb-2">
+				Drag to pan, scroll or use +/− to zoom. Click a person to open their
+				page.
+			</div>
 			<ApexTreeClient
 				key={person.id}
 				id="descendants"

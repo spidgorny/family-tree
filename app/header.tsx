@@ -10,7 +10,6 @@ import {
 import Link from "next/link";
 import { useClientSession } from "../lib/use-client-session";
 import { SearchContext } from "./search-context";
-import { SlidingPaneAutoWidth } from "../components/sliding-page-auto-width.tsx";
 import { useMediaQuery } from "usehooks-ts";
 
 export function MainHeader() {
@@ -19,14 +18,14 @@ export function MainHeader() {
 	return (
 		<header className="bg-dark p-2 d-flex justify-content-between gap-2 pe-2">
 			{!isLargeScreen && (
-				<h4 className="fs-6">
+				<h4 className="fs-6 text-nowrap mb-0">
 					<Link href="/" className="text-decoration-none text-white">
 						🌲 Family Tree
 					</Link>
 				</h4>
 			)}
 			{isLargeScreen && (
-				<h4 className="fs-4">
+				<h4 className="fs-4 text-nowrap mb-0">
 					<Link href="/" className="text-decoration-none text-white">
 						🌲 Family Tree
 					</Link>
@@ -54,41 +53,9 @@ function SignInOrOut() {
 			</div>
 		);
 	}
-	return <SignIn onSuccess={() => session.mutate()} />;
-}
-
-function SignIn(props: { onSuccess: () => void }) {
-	const [openPanel, setOpenPanel] = useState(false);
-	return (
-		<div>
-			<button
-				onClick={() => setOpenPanel(true)}
-				className="btn btn-outline-primary"
-			>
-				Sign In
-			</button>
-			<SlidingPaneAutoWidth
-				title="Sign-in with email + date of birth"
-				isOpen={openPanel}
-				onRequestClose={() => setOpenPanel(false)}
-			>
-				<SignInForm
-					onSuccess={() => {
-						setOpenPanel(false);
-						props.onSuccess();
-					}}
-				/>
-				<div className="py-5 my-5 text-end">
-					<button
-						onClick={() => setOpenPanel(false)}
-						className="btn btn-outline-secondary"
-					>
-						close
-					</button>
-				</div>
-			</SlidingPaneAutoWidth>
-		</div>
-	);
+	// Logged out: the login card (LoginGuard fallback) is the sign-in entry
+	// point — no duplicate header button/pane needed.
+	return null;
 }
 
 function SignInForm(props: { onSuccess: () => void }) {
@@ -168,7 +135,7 @@ function SignOut(props: { onSuccess: () => void }) {
 	};
 
 	return (
-		<button onClick={signOut} className="btn btn-outline-secondary">
+		<button onClick={signOut} className="btn btn-outline-secondary text-nowrap">
 			Sign Out
 		</button>
 	);
@@ -177,13 +144,18 @@ function SignOut(props: { onSuccess: () => void }) {
 function SearchForm() {
 	const context = useContext(SearchContext);
 	return (
-		<form onSubmit={(e) => e.preventDefault()}>
+		<form
+			onSubmit={(e) => e.preventDefault()}
+			className="flex-grow-1"
+			style={{ minWidth: 0 }}
+		>
 			<input
 				type="search"
 				className="form-control"
 				value={context.q}
 				onChange={(e) => context.onChange(e.target.value)}
 				placeholder="search by name"
+				aria-label="Search by name"
 			/>
 		</form>
 	);
@@ -200,7 +172,10 @@ export function LoginGuard(props: PropsWithChildren<{ blank?: boolean }>) {
 	}
 
 	return (
-		<div className="d-flex justify-content-center px-3 py-5">
+		<div
+			className="d-flex justify-content-center align-items-center px-3 py-5"
+			style={{ minHeight: "calc(100vh - 140px)" }}
+		>
 			<div
 				className="card shadow-sm login-card"
 				style={{ maxWidth: 420, width: "100%" }}
