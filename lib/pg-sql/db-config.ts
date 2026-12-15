@@ -29,9 +29,12 @@ export async function getDb(): Promise<MagicPgTable> {
 			schema: ["family-tree"],
 		} as unknown as Parameters<typeof pgp>[0]) as unknown as IClient;
 	}
-	// search_path is set per-connection via the `schema` connection option
-	// above; a separate SET would only apply to whichever pooled client
-	// happened to run it.
+	// NOTE: the `schema` connection option alone does not put
+	// "family-tree" on the search_path for this pool (verified: removing
+	// this SET breaks queries with `relation "people" does not exist`),
+	// so keep it. Proper fix would be schema-qualifying table names in
+	// the query builder.
+	await dbConnection.query("SET search_path TO 'family-tree'");
 	const connector = new PostgresConnector(dbConnection);
 	// logger.info(' -- connected');
 	const target = new MagicPgTable(connector);

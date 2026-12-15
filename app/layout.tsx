@@ -17,6 +17,8 @@ export const metadata: Metadata = {
 	icons: [{ rel: "icon", url: "/favicon.ico" }],
 };
 
+const CURRENT_YEAR = new Date().getFullYear();
+
 export default function RootLayout(props: PropsWithChildren) {
 	return (
 		<html lang="en" data-bs-theme="light">
@@ -31,6 +33,22 @@ export default function RootLayout(props: PropsWithChildren) {
 							</div>
 						</LoginGuard>
 					</div>
+					<footer className="border-top mt-4 py-3">
+						<div className="container-fluid d-flex flex-wrap justify-content-between align-items-center gap-2">
+							<span className="text-muted small">
+								© {CURRENT_YEAR} Family Tree — Pidgornyy/Sigayeva family
+								history
+							</span>
+							<a
+								href="https://github.com/spidgorny/family-tree"
+								target="_blank"
+								rel="noopener noreferrer"
+								className="text-muted text-decoration-none small"
+							>
+								GitHub ↗
+							</a>
+						</div>
+					</footer>
 				</SearchContextProvider>
 			</body>
 		</html>

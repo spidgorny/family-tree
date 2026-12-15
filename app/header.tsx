@@ -47,7 +47,12 @@ function SignInOrOut() {
 		return (
 			<div className="d-flex gap-3 align-items-center">
 				<div>
-					<Link href={`/person/${session.user.id}`}>Me</Link>
+					<Link
+						href={`/person/${session.user.id}`}
+						className="text-white text-decoration-none"
+					>
+						Me
+					</Link>
 				</div>
 				<SignOut onSuccess={() => session.mutate()} />
 			</div>
