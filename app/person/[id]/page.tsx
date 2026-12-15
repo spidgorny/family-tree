@@ -116,13 +116,13 @@ export default async function PersonPage(props: {
 			</div>
 
 			<div className="card mb-3 person-details-card">
+				<div className="card-header d-flex justify-content-between align-items-center">
+					<h1 className="card-title fs-3 mb-0">
+						{person.sex === "1" ? "♂️" : "♀️"} {person?.fullname}
+					</h1>
+					<EditPersonPane person={person} />
+				</div>
 				<div className="card-body">
-					<div className="d-flex justify-content-between align-items-center mb-3">
-						<h1 className="card-title fs-3 mb-0">
-							{person.sex === "1" ? "♂️" : "♀️"} {person?.fullname}
-						</h1>
-						<EditPersonPane person={person} />
-					</div>
 					<div className="d-flex gap-3 flex-column flex-md-row align-items-start">
 						<div style={{ width: 340, maxWidth: "100%" }}>
 							<PersonPhotoCarousel
@@ -139,6 +139,14 @@ export default async function PersonPage(props: {
 						<SimpleTable props={personProps} />
 					</div>
 				</div>
+				{person.comment && (
+					<div className="card-footer">
+						<div className="fw-semibold mb-1">
+							About {person.fn || person.fullname}
+						</div>
+						<div style={{ whiteSpace: "pre-wrap" }}>{person.comment}</div>
+					</div>
+				)}
 			</div>
 
 			<div className="d-flex justify-content-between align-items-center">
@@ -152,17 +160,6 @@ export default async function PersonPage(props: {
 					key={spouse.id}
 				/>
 			))}
-
-			{person.comment && (
-				<div className="card mb-3">
-					<div className="card-body">
-						<h5 className="card-title">
-							About {person.fn || person.fullname}
-						</h5>
-						<div style={{ whiteSpace: "pre-wrap" }}>{person.comment}</div>
-					</div>
-				</div>
-			)}
 
 			<CommentList person={person} className="mb-3" />
 

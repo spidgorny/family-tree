@@ -39,6 +39,8 @@ ca-certificate.crt
 public/export.xml
 public/export.xml.files
 public/export.zip
+public/Genealogy.rar
+public/Genealogy/
 public/filename.log
 test/family.ged
 pushkin.*

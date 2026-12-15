@@ -1,0 +1,55 @@
+name: Monthly database backup
+
+# Dumps the Postgres "family-tree" schema with pg_dump, gzips it, and
+# uploads it to the S3 bucket under backups/. Runs on the 1st of each
+# month at 03:00 UTC, or manually via "Run workflow" (workflow_dispatch).
+#
+# Required repository secrets (Settings → Secrets and variables → Actions):
+#   DATABASE_URL           direct (non-pooler) Neon connection string
+#   BUCKET_NAME            S3 bucket for backups
+#   BUCKET_ACCESS_KEY_ID
+#   BUCKET_SECRET_ACCESS_KEY
+#
+# Restore (plain SQL, schema-qualified):
+#   gunzip -c backup-YYYYMMDD-HHMMSS.sql.gz | psql "$DATABASE_URL"
+
+on:
+  schedule:
+    - cron: "0 3 1 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+
+      - name: Dump database
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          set -euo pipefail
+          STAMP=$(date -u +%Y%m%d-%H%M%S)
+          FILE="family-tree-backup-${STAMP}.sql.gz"
+          pg_dump "$DATABASE_URL" \
+            --schema=family-tree --no-owner --no-privileges \
+            | gzip > "$FILE"
+          echo "FILE=$FILE" >> "$GITHUB_ENV"
+          ls -lh "$FILE"
+
+      - name: Upload to S3
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.BUCKET_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.BUCKET_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: eu-central-1
+          BUCKET_NAME: ${{ secrets.BUCKET_NAME }}
+        run: |
+          set -euo pipefail
+          aws s3 cp "$FILE" "s3://${BUCKET_NAME}/backups/${FILE}"
+          echo "Uploaded s3://${BUCKET_NAME}/backups/${FILE}"
