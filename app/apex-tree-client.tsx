@@ -39,7 +39,6 @@ export default function ApexTreeClient(props: {
 				content: string,
 				node: Node & PersonRowNormalized & { imageUrl?: string },
 			) => {
-				// console.log(node);
 				const isHighlighted =
 					props.highlightId !== undefined &&
 					node?.id === props.highlightId;
@@ -99,12 +98,10 @@ ${node.imageUrl ? `<img src="${node.imageUrl}" width="32" height="32" class="rou
 		} else if (props.data) {
 			tree.render(props.data);
 		}
-		// console.log(graph);
 		let listener = (e: Event) => {
 			e.preventDefault();
 			e.stopPropagation();
 			let target = e.target as HTMLAnchorElement;
-			console.log("clicked", target);
 			let href = target.getAttribute("href");
 			if (!href) {
 				return;

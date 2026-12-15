@@ -18,7 +18,6 @@ export function SelectChild(props: {
 	return (
 		<form
 			action={async (formData: FormData) => {
-				console.log(formData);
 				await addChild(props.to, props.spouseId, formData);
 				props.onClose();
 			}}

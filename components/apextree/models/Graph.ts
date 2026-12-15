@@ -241,12 +241,7 @@ export class Graph extends Paper {
 
 		this.add(mainGroup);
 		this.fitBothScreen();
-		// Combined charts are tall; let users pan/zoom instead of only fit-to-screen.
-		(this.canvas as any).panZoom({
-			zoomFactor: 0.2,
-			zoomMin: 0.05,
-			zoomMax: 5,
-		});
+		this.enablePanZoom();
 
 		if (enableTooltip) {
 			const tooltipElement = getTooltip(tooltipId);
@@ -427,6 +422,15 @@ export class Graph extends Paper {
 		this.render({ keepOldPosition: false });
 	}
 
+	/** Let users pan/zoom instead of only fit-to-screen (re-calling replaces listeners). */
+	public enablePanZoom(): void {
+		(this.canvas as any).panZoom({
+			zoomFactor: 0.2,
+			zoomMin: 0.05,
+			zoomMax: 5,
+		});
+	}
+
 	public fitScreen() {
 		const { childrenSpacing, siblingSpacing } = this.options;
 		const { viewBoxDimensions } = DirectionConfig[this.options.direction];
@@ -483,6 +487,7 @@ export class Graph extends Paper {
 				oldViewbox.height,
 			);
 		}
+		this.enablePanZoom();
 
 		if (enableTooltip) {
 			const tooltipElement = getTooltip(tooltipId);

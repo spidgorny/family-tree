@@ -14,7 +14,6 @@ export function SelectSpouse(props: { to: string; onClose: () => void }) {
 	return (
 		<form
 			action={async (formData: FormData) => {
-				console.log(formData);
 				addSpouseWithTo(formData);
 				props.onClose();
 			}}

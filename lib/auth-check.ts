@@ -1,5 +1,5 @@
 import { NextApiRequest, NextApiResponse } from "next";
-import { getMySession } from "../pages/api/auth/login";
+import { getMySession } from "./auth-session";
 import invariant from "tiny-invariant";
 
 export async function authCheck(req: NextApiRequest, res: NextApiResponse) {

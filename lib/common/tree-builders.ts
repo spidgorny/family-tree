@@ -1,10 +1,30 @@
 import invariant from "tiny-invariant";
 import { PersonRowNormalized } from "../../test/types";
 
+function birthTime(person: PersonRowNormalized): number {
+	if (!person.bfdate) return Infinity;
+	const t = new Date(person.bfdate as unknown as string).getTime();
+	return isNaN(t) ? Infinity : t;
+}
+
+function photoUrl(person: PersonRowNormalized): string | null {
+	// Serve the (base64) preview via the photo route instead of embedding
+	// data URLs for every node in the RSC payload.
+	return person.doc?.preview ? `/api/photo/${person.id}` : null;
+}
+
 export function buildParentsTreeFrom(
 	people: PersonRowNormalized[],
 	rootId: string,
+	seen: ReadonlySet<string> = new Set(),
 ) {
+	// Cycle guard: a person already on this path would recurse forever.
+	if (seen.has(rootId)) {
+		return null;
+	}
+	const nextSeen = new Set(seen);
+	nextSeen.add(rootId);
+
 	// Find the person with the id that matches rootId
 	let rootPerson = people.find((person) => person.id === rootId);
 
@@ -18,19 +38,17 @@ export function buildParentsTreeFrom(
 	let fatherPerson = people.find((smb) => smb.id === rootPerson.father?.id);
 
 	let mother = motherPerson
-		? buildParentsTreeFrom(people, motherPerson.id)
+		? buildParentsTreeFrom(people, motherPerson.id, nextSeen)
 		: null;
 	let father = fatherPerson
-		? buildParentsTreeFrom(people, fatherPerson.id)
+		? buildParentsTreeFrom(people, fatherPerson.id, nextSeen)
 		: null;
 
 	const rootNode = {
 		id: rootPerson.id,
 		name: rootPerson.fullname,
 		sex: rootPerson.sex,
-		imageUrl: rootPerson.doc?.preview
-			? `data:image/png;base64,${rootPerson.doc?.preview}`
-			: null,
+		imageUrl: photoUrl(rootPerson),
 		children: [mother, father].filter(Boolean),
 	};
 
@@ -41,7 +59,15 @@ export function buildParentsTreeFrom(
 export function buildChildrenTreeFrom(
 	people: PersonRowNormalized[],
 	rootId: string,
+	seen: ReadonlySet<string> = new Set(),
 ) {
+	// Cycle guard: a person already on this path would recurse forever.
+	if (seen.has(rootId)) {
+		return null;
+	}
+	const nextSeen = new Set(seen);
+	nextSeen.add(rootId);
+
 	// Find the person with the id that matches rootId
 	let rootPerson = people.find((person) => person.id === rootId);
 
@@ -53,14 +79,14 @@ export function buildChildrenTreeFrom(
 
 	const children = people
 		.filter((x) => x.father?.id === rootId || x.mother?.id === rootId)
-		.map((x) => buildChildrenTreeFrom(people, x.id));
+		.sort((a, b) => birthTime(a) - birthTime(b))
+		.map((x) => buildChildrenTreeFrom(people, x.id, nextSeen))
+		.filter(Boolean);
 	const rootNode = {
 		id: rootPerson.id,
 		name: rootPerson.fullname,
 		sex: rootPerson.sex,
-		imageUrl: rootPerson.doc?.preview
-			? `data:image/png;base64,${rootPerson.doc?.preview}`
-			: null,
+		imageUrl: photoUrl(rootPerson),
 		children,
 	};
 

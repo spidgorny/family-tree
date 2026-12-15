@@ -1,8 +1,8 @@
 import { PostgresConnector } from "./postgres-connector";
 import invariant from "tiny-invariant";
 import { MagicPgTable } from "./magic-pg-table";
-import PgPromise, { IInitOptions, IMain } from "pg-promise";
-import { IClient, IConnection } from "pg-promise/typescript/pg-subset";
+import PgPromise from "pg-promise";
+import { IClient } from "pg-promise/typescript/pg-subset";
 
 let dbConnection: IClient;
 
@@ -17,10 +17,8 @@ export async function getDb(): Promise<MagicPgTable> {
 			"/",
 			process.env.POSTGRES_DATABASE,
 		);
-		// @ts-ignore
-		let PGMain = PgPromise() as IClient;
-		// @ts-ignore
-		dbConnection = PGMain({
+		const pgp = PgPromise();
+		dbConnection = pgp({
 			user: process.env.POSTGRES_USER,
 			host: process.env.POSTGRES_HOST,
 			database: process.env.POSTGRES_DATABASE,
@@ -29,7 +27,7 @@ export async function getDb(): Promise<MagicPgTable> {
 				rejectUnauthorized: false,
 			},
 			schema: ["family-tree"],
-		} as IInitOptions);
+		} as unknown as Parameters<typeof pgp>[0]) as unknown as IClient;
 	}
 	// console.log({ dbConnection });
 	await dbConnection.query("SET search_path TO 'family-tree'");
@@ -41,8 +39,9 @@ export async function getDb(): Promise<MagicPgTable> {
 
 export async function testDb() {
 	const db = await getDb();
-	const { rows } = await db.query("SELECT $1::text as message", [
+	// pg-promise's query() resolves to the rows array for SELECTs.
+	const rows = (await db.query("SELECT $1::text as message", [
 		"Hello world!",
-	]);
+	])) as unknown as Array<{ message: string }>;
 	console.log("testDb", rows);
 }

@@ -1,34 +1,70 @@
-This is a [Next.js](https://nextjs.org/) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# Family Tree
 
-## Getting Started
+A private family-tree web app for the Pidgornyy/Sigayeva family: browse
+ancestors and descendants as an interactive chart, view person profiles with
+photos and comments, and (for signed-in family members) edit people, add
+relatives, comment, and upload photos.
 
-First, run the development server:
+**Live:** https://family-tree-slawas-projects-0ae7e3cf.vercel.app
+
+## Stack
+
+- Next.js 16 (App Router + a few Pages API routes), React 19, TypeScript
+- Postgres (Neon) via pg-promise, schema `family-tree`
+- iron-session sealed-cookie auth
+- Bootstrap 5 CSS for UI; charts rendered with a vendored copy of ApexTree
+  (`components/apextree/`, SVG + d3-flextree layout)
+- Photos: profile previews in Postgres (`person.doc.preview`, served via
+  `/api/photo/<id>`), user uploads in an S3 bucket via `/api/s3/*`
+- Yarn 1 (lockfile: `yarn.lock`)
+
+## Quick start
 
 ```bash
-npm run dev
-# or
-yarn dev
+yarn install
+cp .env.example .env   # fill in Postgres, iron-session and S3 values
+yarn dev               # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Requires Node ≥ 20.9 (the Vercel project is set to 24.x).
 
-You can start editing the page by modifying `pages/index.tsx`. The page auto-updates as you edit the file.
+## Scripts
 
-[API routes](https://nextjs.org/docs/api-routes/introduction) can be accessed on [http://localhost:3000/api/hello](http://localhost:3000/api/hello). This endpoint can be edited in `pages/api/hello.ts`.
+| Command | Description |
+|---|---|
+| `yarn dev` | Dev server (Turbopack is default in Next 16) |
+| `yarn build` | Production build |
+| `yarn start` | Production server |
+| `yarn lint` | ESLint (flat config, `eslint.config.mjs`) |
+| `yarn test` | Vitest unit tests (`test/tree-builders.test.ts`) |
 
-The `pages/api` directory is mapped to `/api/*`. Files in this directory are treated as [API routes](https://nextjs.org/docs/api-routes/introduction) instead of React pages.
+The `test/` directory also contains older manual scripts (run with `tsx`,
+e.g. `yarn tsx test/test-db-connection.ts`) — they are not part of `yarn test`.
 
-## Learn More
+## How it works
 
-To learn more about Next.js, take a look at the following resources:
+- **Home page** (`app/page.tsx`) shows one combined chart: ancestors grow
+  upward, descendants downward, focal person in the middle (neon border +
+  light-green background). Clicking a node recenters the chart (`?person=`).
+  Drag to pan, scroll to zoom.
+- **Person page** (`app/person/[id]/page.tsx`) shows parents, a details card,
+  spouse/children sections, comments, a descendants chart (clicking a node
+  navigates to that person), and the photo upload area.
+- **Auth** is email + date-of-birth checked against the `people` table,
+  rate-limited per email (5 failures lock the email for 15 minutes via the
+  `login_attempts` table). The sealed session cookie stores `personId`
+  (preferred) and email (legacy fallback). Everyone signed in can view/edit
+  everything — there are no per-person permissions or admin roles.
+- **Sidebar** lists all people with its own search (transliteration-aware),
+  synced with the header search via `SearchContext`.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Tree data reshaping lives in `lib/common/tree-builders.ts`
+(`buildParentsTreeFrom` / `buildChildrenTreeFrom`).
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js/) - your feedback and contributions are welcome!
+## Deploy
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/deployment) for more details.
+Hosted on Vercel (project `family-tree`, Node 24.x, build command
+`ls -l node_modules/apextree && next build` — yes, the `apextree` dependency
+must stay installed even though the chart code is vendored, because the build
+command checks for it; remove both together if you ever clean this up).
+Pushing to `main` deploys production automatically.

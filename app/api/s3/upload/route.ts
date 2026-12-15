@@ -51,12 +51,7 @@ export async function POST(req: NextRequest) {
 					continue;
 				}
 				let Key = `${storageFolder}/${prefix}/${basename}`;
-				const res = await s3.put(
-					Key,
-					Buffer.from(await file.arrayBuffer()),
-					file.type,
-				);
-				console.log(basename, res.$metadata.httpStatusCode);
+				await s3.put(Key, Buffer.from(await file.arrayBuffer()), file.type);
 				results.push(Key);
 			} catch (err) {
 				console.error(err);

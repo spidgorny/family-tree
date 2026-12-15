@@ -17,7 +17,6 @@ export function SelectParent(props: {
 	return (
 		<form
 			action={async (formData: FormData) => {
-				console.log(formData);
 				await addParent(props.to, props.type, formData);
 				props.onClose();
 			}}

@@ -1,5 +1,5 @@
 import { NextApiRequest, NextApiResponse } from "next";
-import { getMySession } from "./login";
+import { getMySession } from "../../../lib/auth-session";
 
 export default async function logoutHandler(
 	req: NextApiRequest,

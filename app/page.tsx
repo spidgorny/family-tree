@@ -16,7 +16,7 @@ import {
 	getPageSession,
 	getPersonByEmail,
 	getPersonById,
-} from "../pages/api/auth/login";
+} from "../lib/auth-session";
 import Link from "next/link";
 import { PersonImage } from "./person-image.tsx";
 
@@ -31,16 +31,13 @@ export default async function Home(props: {
 		: session.user
 			? await getPersonByEmail(session.user)
 			: null;
-	console.log("sessionPerson in Home", sessionPerson);
 	let rootId = searchParams.person ?? sessionPerson?.id ?? "HhMd8ezTTI";
 	const person = await getPerson(rootId);
-	// console.log({ rootId });
 	invariant(person, "Person not found");
 
 	const people = await getPeople();
 	const parentsTree = buildParentsTreeFrom(people, rootId);
 	const childrenTree = buildChildrenTreeFrom(people, rootId);
-	// console.log(childrenTree);
 	return (
 		<div className="my-3">
 			<div className="d-flex justify-content-between my-3">
@@ -58,7 +55,7 @@ export default async function Home(props: {
 			</div>
 			<h5>Family chart:</h5>
 			<div className="text-muted small mb-2">
-				Ancestors above · {person.fullname?.split(" ")[0] ?? "person"} in the
+				Ancestors above · {person.fn || "person"} in the
 				middle · descendants below. Drag to pan, scroll to zoom.
 			</div>
 			<ApexTreeClient

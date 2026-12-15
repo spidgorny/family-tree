@@ -62,7 +62,7 @@ export async function generateMetadata(props: {
 			},
 		};
 	} catch {
-		return { title: "Family Tree" };
+		return { title: { absolute: "Family Tree" } };
 	}
 }
 
@@ -161,10 +161,6 @@ export default async function PersonPage(props: {
 				linkMode="person"
 			/>
 			<PersonImages person={person} />
-
-			<pre className="bg-gray-500 p-2 my-3" style={{ fontSize: "8pt" }}>
-				{JSON.stringify(person, null, 2)}
-			</pre>
 		</div>
 	);
 }

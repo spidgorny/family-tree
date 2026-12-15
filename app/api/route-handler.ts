@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getMySession, getPageSession } from "../../pages/api/auth/login.ts";
+import { getMySession, getPageSession } from "../../lib/auth-session";
+import { API_ERROR_BODY } from "../../lib/common/api-error";
 import invariant from "tiny-invariant";
 
 export async function routeHandler(
@@ -25,12 +26,6 @@ export async function routeHandler(
 	} catch (err) {
 		// Log details server-side only; never leak stacks/messages to clients.
 		console.error("API ERROR", err);
-		return NextResponse.json(
-			{
-				status: "error",
-				message: "Internal server error",
-			},
-			{ status: 500 },
-		);
+		return NextResponse.json(API_ERROR_BODY, { status: 500 });
 	}
 }
