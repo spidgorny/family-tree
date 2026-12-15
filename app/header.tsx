@@ -19,14 +19,20 @@ export function MainHeader() {
 		<header className="bg-dark p-2 d-flex justify-content-between gap-2 pe-2">
 			{!isLargeScreen && (
 				<h4 className="fs-6 text-nowrap mb-0">
-					<Link href="/" className="text-decoration-none text-white">
+					<Link
+						href="/"
+						className="text-decoration-none text-white d-inline-block py-2"
+					>
 						🌲 Family Tree
 					</Link>
 				</h4>
 			)}
 			{isLargeScreen && (
 				<h4 className="fs-4 text-nowrap mb-0">
-					<Link href="/" className="text-decoration-none text-white">
+					<Link
+						href="/"
+						className="text-decoration-none text-white d-inline-block py-2"
+					>
 						🌲 Family Tree
 					</Link>
 				</h4>
