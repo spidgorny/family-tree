@@ -138,15 +138,6 @@ export default async function PersonPage(props: {
 						</div>
 						<SimpleTable props={personProps} />
 					</div>
-
-					{person.comment && (
-						<pre
-							style={{ whiteSpace: "pre-wrap", backgroundColor: "#888" }}
-							className="p-1 mt-3"
-						>
-							{person.comment}
-						</pre>
-					)}
 				</div>
 			</div>
 
@@ -161,6 +152,17 @@ export default async function PersonPage(props: {
 					key={spouse.id}
 				/>
 			))}
+
+			{person.comment && (
+				<div className="card mb-3">
+					<div className="card-body">
+						<h5 className="card-title">
+							About {person.fn || person.fullname}
+						</h5>
+						<div style={{ whiteSpace: "pre-wrap" }}>{person.comment}</div>
+					</div>
+				</div>
+			)}
 
 			<CommentList person={person} className="mb-3" />
 
