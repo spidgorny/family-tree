@@ -20,6 +20,11 @@ export function AddSpousePane(props: { to: string }) {
 				<h4>Select spouse</h4>
 				<SelectSpouse to={props.to} onClose={() => setState(false)} />
 
+				<hr
+					className="my-4"
+					style={{ borderTop: "2px dashed #adb5bd", opacity: 1 }}
+				/>
+
 				<h4>New Person (+ add spouse)</h4>
 				<AddSpouseForm to={props.to} onClose={() => setState(false)} />
 			</SlidingPaneAutoWidth>

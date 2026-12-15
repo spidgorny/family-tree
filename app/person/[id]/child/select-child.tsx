@@ -1,10 +1,10 @@
 "use client";
 
+import { useState } from "react";
 import { useFormStatus } from "react-dom";
 import { addChild } from "../form-actions.ts";
 import { usePeople } from "../../../../components/use-people.tsx";
-import { Combobox, DropdownList } from "react-widgets/esm";
-import "react-widgets/styles.css";
+import { PersonPicker } from "../../../../components/person-picker.tsx";
 import { SaveButton } from "spidgorny-react-helpers/save-button.tsx";
 
 export function SelectChild(props: {
@@ -13,7 +13,7 @@ export function SelectChild(props: {
 	onClose: () => void;
 }) {
 	let { people } = usePeople();
-	people = people.filter((x) => x.id !== props.to);
+	const [selectedId, setSelectedId] = useState<string | null>(null);
 	const { pending } = useFormStatus();
 	return (
 		<form
@@ -22,15 +22,14 @@ export function SelectChild(props: {
 				props.onClose();
 			}}
 		>
-			<DropdownList
-				name="childId"
-				data={people}
-				textField="fullname"
-				dataKey="id"
-				disabled={pending}
-				className="mb-3"
+			<PersonPicker
+				people={people}
+				excludeId={props.to}
+				selectedId={selectedId}
+				onSelect={setSelectedId}
 			/>
-			<SaveButton type="submit" disabled={pending}>
+			<input type="hidden" name="childId" value={selectedId ?? ""} />
+			<SaveButton type="submit" disabled={pending || !selectedId}>
 				Submit
 			</SaveButton>
 		</form>

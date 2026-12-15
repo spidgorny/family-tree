@@ -1,9 +1,10 @@
 "use client";
 
-import { PersonRow } from "../../../../test/types.ts";
+import { useState } from "react";
 import { useFormStatus } from "react-dom";
-import { addChild, addParent } from "../form-actions.ts";
+import { addParent } from "../form-actions.ts";
 import { usePeople } from "../../../../components/use-people.tsx";
+import { PersonPicker } from "../../../../components/person-picker.tsx";
 import { SaveButton } from "spidgorny-react-helpers/save-button.tsx";
 
 export function SelectParent(props: {
@@ -12,7 +13,7 @@ export function SelectParent(props: {
 	onClose: () => void;
 }) {
 	let { people } = usePeople();
-	people = people.filter((x) => x.id !== props.to);
+	const [selectedId, setSelectedId] = useState<string | null>(null);
 	const { pending } = useFormStatus();
 	return (
 		<form
@@ -21,14 +22,14 @@ export function SelectParent(props: {
 				props.onClose();
 			}}
 		>
-			<select name="parentId" className="form-control mb-3">
-				{people.map((person: PersonRow) => (
-					<option key={person.id} value={person.id}>
-						{person.fullname}
-					</option>
-				))}
-			</select>
-			<SaveButton type="submit" disabled={pending}>
+			<PersonPicker
+				people={people}
+				excludeId={props.to}
+				selectedId={selectedId}
+				onSelect={setSelectedId}
+			/>
+			<input type="hidden" name="parentId" value={selectedId ?? ""} />
+			<SaveButton type="submit" disabled={pending || !selectedId}>
 				Submit
 			</SaveButton>
 		</form>

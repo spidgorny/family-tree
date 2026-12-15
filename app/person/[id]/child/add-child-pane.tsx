@@ -33,7 +33,12 @@ export function AddChildPane(props: {
 					onClose={() => setState(false)}
 				/>
 
-				<h4 className="mt-3">Add Person</h4>
+				<hr
+					className="my-4"
+					style={{ borderTop: "2px dashed #adb5bd", opacity: 1 }}
+				/>
+
+				<h4>Add Person</h4>
 				<AddAnyPerson onClose={() => setState(false)} />
 			</SlidingPaneAutoWidth>
 		</div>

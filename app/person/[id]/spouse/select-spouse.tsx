@@ -1,14 +1,15 @@
 "use client";
 
-import { PersonRow } from "../../../../test/types.ts";
+import { useState } from "react";
 import { useFormStatus } from "react-dom";
 import { appendSpouse } from "../form-actions.ts";
 import { usePeople } from "../../../../components/use-people.tsx";
+import { PersonPicker } from "../../../../components/person-picker.tsx";
 import { SaveButton } from "spidgorny-react-helpers/save-button.tsx";
 
 export function SelectSpouse(props: { to: string; onClose: () => void }) {
 	let { people } = usePeople();
-	people = people.filter((x) => x.id !== props.to);
+	const [selectedId, setSelectedId] = useState<string | null>(null);
 	const { pending } = useFormStatus();
 	const addSpouseWithTo = appendSpouse.bind(null, props.to);
 	return (
@@ -18,14 +19,14 @@ export function SelectSpouse(props: { to: string; onClose: () => void }) {
 				props.onClose();
 			}}
 		>
-			<select name="spouseId" className="form-control">
-				{people.map((person: PersonRow) => (
-					<option key={person.id} value={person.id}>
-						{person.fullname}
-					</option>
-				))}
-			</select>
-			<SaveButton type="submit" disabled={pending}>
+			<PersonPicker
+				people={people}
+				excludeId={props.to}
+				selectedId={selectedId}
+				onSelect={setSelectedId}
+			/>
+			<input type="hidden" name="spouseId" value={selectedId ?? ""} />
+			<SaveButton type="submit" disabled={pending || !selectedId}>
 				Submit
 			</SaveButton>
 		</form>
