@@ -1,15 +1,8 @@
 "use client";
 import axios from "axios";
-import {
-	PropsWithChildren,
-	useContext,
-	useEffect,
-	useId,
-	useState,
-} from "react";
+import { PropsWithChildren, useId, useState } from "react";
 import Link from "next/link";
 import { useClientSession } from "../lib/use-client-session";
-import { SearchContext } from "./search-context";
 import { useMediaQuery } from "usehooks-ts";
 
 export function MainHeader() {
@@ -37,9 +30,6 @@ export function MainHeader() {
 					</Link>
 				</h4>
 			)}
-			<LoginGuard blank={true}>
-				<SearchForm />
-			</LoginGuard>
 			<SignInOrOut />
 		</header>
 	);
@@ -161,26 +151,6 @@ function SignOut(props: { onSuccess: () => void }) {
 		<button onClick={signOut} className="btn btn-outline-secondary text-nowrap">
 			Sign Out
 		</button>
-	);
-}
-
-function SearchForm() {
-	const context = useContext(SearchContext);
-	return (
-		<form
-			onSubmit={(e) => e.preventDefault()}
-			className="flex-grow-1"
-			style={{ minWidth: 0 }}
-		>
-			<input
-				type="search"
-				className="form-control"
-				value={context.q}
-				onChange={(e) => context.onChange(e.target.value)}
-				placeholder="search by name"
-				aria-label="Search by name"
-			/>
-		</form>
 	);
 }
 

@@ -31,8 +31,8 @@ export function PeopleList() {
 			})
 		: people;
 	return (
-		<div className="col-12 col-md-3 py-3">
-			<div className="card people-list-card">
+		<div className="col-12 col-md-3 py-3 app-sidebar-col">
+			<div className="card people-list-card h-100 d-flex flex-column">
 				<div className="card-header p-2 d-flex gap-2 align-items-center">
 					<input
 						type="search"
@@ -54,8 +54,8 @@ export function PeopleList() {
 				</div>
 				{open && (
 					<div
-						className="card-body p-0 overflow-y-auto"
-						style={{ maxHeight: "70vh" }}
+						className="card-body p-0 overflow-y-auto flex-grow-1"
+						style={{ minHeight: 0 }}
 					>
 					<ul className="list-group list-group-flush">
 						{searchResults.length === 0 ? (

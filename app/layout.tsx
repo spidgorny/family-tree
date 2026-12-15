@@ -24,15 +24,24 @@ export default function RootLayout(props: PropsWithChildren) {
 		<html lang="en" data-bs-theme="light">
 			<body>
 				<SearchContextProvider>
-					<MainHeader />
-					<div className="container-fluid">
-						<LoginGuard>
-							<div className="row">
-								<PeopleList />
-								<div className="col-12 col-md-9">{props.children}</div>
-							</div>
-						</LoginGuard>
-					</div>
+					<div
+						className="d-flex flex-column app-shell"
+						style={{ minHeight: "100dvh" }}
+					>
+						<MainHeader />
+						<div
+							className="container-fluid d-flex flex-column flex-grow-1"
+							style={{ minHeight: 0 }}
+						>
+							<LoginGuard>
+								<div className="row flex-grow-1" style={{ minHeight: 0 }}>
+									<PeopleList />
+									<div className="col-12 col-md-9 app-content-col">
+										{props.children}
+									</div>
+								</div>
+							</LoginGuard>
+						</div>
 					<footer className="border-top mt-4 py-3">
 						<div className="container-fluid d-flex flex-wrap justify-content-between align-items-center gap-2">
 							<span className="text-muted small">
@@ -48,7 +57,8 @@ export default function RootLayout(props: PropsWithChildren) {
 								GitHub ↗
 							</a>
 						</div>
-					</footer>
+						</footer>
+					</div>
 				</SearchContextProvider>
 			</body>
 		</html>

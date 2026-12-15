@@ -14,6 +14,35 @@ a {
   text-decoration: none;
 }
 
+
+/* Desktop app-shell: fixed viewport-height layout where the main
+   content column scrolls independently of the full-height people
+   sidebar (which scrolls its own list). */
+@media (min-width: 768px) {
+  .app-shell {
+    height: 100dvh;
+    overflow: hidden;
+  }
+  .app-content-col {
+    overflow-y: auto;
+    min-height: 0;
+  }
+  /* Bootstrap columns are flex-shrink: 0, which would size this column
+     to its full content height instead of the row height. */
+  .app-sidebar-col {
+    flex-shrink: 1;
+    min-height: 0;
+    height: 100%;
+  }
+}
+
+/* Mobile: expanded list is capped so it doesn't take over the page. */
+@media (max-width: 767.98px) {
+  .people-list-card .card-body {
+    max-height: 50vh;
+  }
+}
+
 * {
   box-sizing: border-box;
 }
