@@ -28,6 +28,9 @@ export function PersonImage({
 				height={width ?? 64}
 				alt={x.key}
 				className="mw-100 h-auto object-fit-contain"
+				// /api/s3 is auth-gated; the optimizer fetches without the
+				// session cookie and fails, so load directly in the browser.
+				unoptimized
 			/>
 		);
 	}
