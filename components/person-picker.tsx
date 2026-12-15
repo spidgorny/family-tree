@@ -64,17 +64,28 @@ export function PersonPicker(props: {
 					<div className="list-group-item text-muted">No people found</div>
 				) : (
 					filtered.map((person) => (
-						<button
+						// Rows are divs (not <button>) and flex-shrink-0:
+						// in the height-constrained slide pane the flex
+						// column otherwise shrinks rows to padding height,
+						// clipping the text (invisible names on mobile).
+						<div
 							key={person.id}
-							type="button"
-							className={`list-group-item list-group-item-action text-start py-1 text-truncate${
+							role="button"
+							tabIndex={0}
+							className={`list-group-item list-group-item-action text-start py-1 text-truncate flex-shrink-0${
 								person.id === props.selectedId ? " active" : ""
 							}`}
 							aria-pressed={person.id === props.selectedId}
 							onClick={() => props.onSelect(person.id)}
+							onKeyDown={(e) => {
+								if (e.key === "Enter" || e.key === " ") {
+									e.preventDefault();
+									props.onSelect(person.id);
+								}
+							}}
 						>
 							{person.fullname}
-						</button>
+						</div>
 					))
 				)}
 			</div>
