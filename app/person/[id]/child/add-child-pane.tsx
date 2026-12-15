@@ -9,18 +9,21 @@ import { PersonRowNormalized } from "../../../../test/types.ts";
 
 export function AddChildPane(props: {
 	id: string;
+	person: PersonRowNormalized;
 	spouse: PersonRowNormalized;
 }) {
 	const [state, setState] = useState(false);
+	const firstName = (p: PersonRowNormalized) => p.fn?.trim() || p.fullname;
+	const parentsLabel = `${firstName(props.person)} + ${firstName(props.spouse)}`;
 
 	return (
 		<div>
 			<SaveButton onClick={() => setState(true)}>
-				Add Child to {props.spouse.fullname}
+				Add child to {parentsLabel}
 			</SaveButton>
 			<SlidingPaneAutoWidth
 				isOpen={state}
-				title={`New Child with ${props.spouse.id}`}
+				title={`New child of ${parentsLabel}`}
 				onRequestClose={() => setState(false)}
 			>
 				<h4>Select Child</h4>

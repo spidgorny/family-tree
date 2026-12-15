@@ -23,7 +23,11 @@ export async function SpouseAndChildrenInfo(props: {
 					<ClickableFace key={child.id} id={child.id} />
 				))}
 				<div className="mt-3">
-					<AddChildPane id={props.person.id} spouse={spousePerson} />
+					<AddChildPane
+						id={props.person.id}
+						person={props.person}
+						spouse={spousePerson}
+					/>
 				</div>
 			</div>
 		</div>

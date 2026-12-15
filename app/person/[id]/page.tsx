@@ -6,7 +6,9 @@ import { cache } from "react";
 import { SimpleTable } from "../../../components/simple-table.tsx";
 import { ClickableFace } from "../../../components/clickable-face.tsx";
 import { AddSpousePane } from "./spouse/add-spouse-pane.tsx";
-import { getPerson } from "./form-actions";
+import { getPeople, getPerson } from "./form-actions";
+import ApexTreeClient from "../../apex-tree-client";
+import { buildChildrenTreeFrom } from "../../../lib/common/tree-builders";
 import { EditPersonPane } from "./edit/edit-person-pane.tsx";
 import { AddChildPane } from "./child/add-child-pane.tsx";
 import { AddParentPane } from "./add-parent-pane";
@@ -95,6 +97,8 @@ export default async function PersonPage(props: {
 			? person.spouse
 			: [person.spouse]
 		: [];
+	const people = await getPeople();
+	const childrenTree = buildChildrenTreeFrom(people, person.id);
 	return (
 		<div>
 			<h4 className="mt-3">Parents</h4>
@@ -146,6 +150,16 @@ export default async function PersonPage(props: {
 			))}
 
 			<CommentList person={person} className="mb-3" />
+
+			<h4 className="mt-3">Descendants chart</h4>
+			<ApexTreeClient
+				key={person.id}
+				id="descendants"
+				data={childrenTree || undefined}
+				direction="top"
+				highlightId={person.id}
+				linkMode="person"
+			/>
 			<PersonImages person={person} />
 
 			<pre className="bg-gray-500 p-2 my-3" style={{ fontSize: "8pt" }}>
