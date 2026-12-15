@@ -53,6 +53,12 @@ function SignInOrOut() {
 		return (
 			<div className="d-flex gap-3 align-items-center">
 				<Link
+					href="/tree"
+					className="text-white text-decoration-none text-nowrap"
+				>
+					Whole tree
+				</Link>
+				<Link
 					href="/changelog"
 					className="text-white text-decoration-none text-nowrap"
 				>
