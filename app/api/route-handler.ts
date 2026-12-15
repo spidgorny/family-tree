@@ -23,11 +23,12 @@ export async function routeHandler(
 		}
 		return res;
 	} catch (err) {
+		// Log details server-side only; never leak stacks/messages to clients.
+		console.error("API ERROR", err);
 		return NextResponse.json(
 			{
 				status: "error",
-				message: err.message,
-				stack: err.stack.split("\n"),
+				message: "Internal server error",
 			},
 			{ status: 500 },
 		);

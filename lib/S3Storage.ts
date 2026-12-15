@@ -195,11 +195,12 @@ export class S3Storage {
 		return Buffer.from(await res.Body.transformToByteArray());
 	}
 
-	async put(Key: string, bytes: string | Buffer) {
+	async put(Key: string, bytes: string | Buffer, contentType?: string) {
 		const params: PutObjectCommandInput = {
 			Bucket: this.bucketName,
 			Key: Key,
 			Body: bytes,
+			...(contentType ? { ContentType: contentType } : {}),
 		};
 		return await this.s3.send(new PutObjectCommand(params));
 	}

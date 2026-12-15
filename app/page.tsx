@@ -12,7 +12,11 @@ import {
 	buildParentsTreeFrom,
 } from "../lib/common/tree-builders";
 import invariant from "tiny-invariant";
-import { getPageSession, getPersonByEmail } from "../pages/api/auth/login";
+import {
+	getPageSession,
+	getPersonByEmail,
+	getPersonById,
+} from "../pages/api/auth/login";
 import Link from "next/link";
 import { PersonImage } from "./person-image.tsx";
 
@@ -22,9 +26,11 @@ export default async function Home(props: {
 }) {
 	const searchParams = await props.searchParams;
 	const session = await getPageSession();
-	const sessionPerson = session.user
-		? await getPersonByEmail(session.user)
-		: null;
+	const sessionPerson = session.personId
+		? await getPersonById(session.personId)
+		: session.user
+			? await getPersonByEmail(session.user)
+			: null;
 	console.log("sessionPerson in Home", sessionPerson);
 	let rootId = searchParams.person ?? sessionPerson?.id ?? "HhMd8ezTTI";
 	const person = await getPerson(rootId);
