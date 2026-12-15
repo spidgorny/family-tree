@@ -15,9 +15,10 @@ import { AddParentPane } from "./add-parent-pane";
 import invariant from "tiny-invariant";
 import { CommentList } from "./comments/comment-list.tsx";
 import { utcDate } from "../../../lib/common/date.ts";
-import { PersonImages } from "./photo/person-images.tsx";
 import { SpouseAndChildrenInfo } from "./spouse-and-children-info.tsx";
-import { PersonImage } from "../../person-image.tsx";
+import { PersonPhotoCarousel } from "./photo/person-photo-carousel.tsx";
+import { DropArea } from "./photo/drop-area.tsx";
+import { getPageSession } from "../../../lib/auth-session";
 
 const YEAR = 365 * 24 * 60 * 60 * 1000;
 
@@ -71,6 +72,7 @@ export default async function PersonPage(props: {
 }) {
 	const id = (await props.params).id;
 	const person = await getPersonCached(id);
+	const session = await getPageSession();
 	invariant(person, `person not found by id=[${id}]`);
 	// Server component rendered per request, so Date.now() is stable for this render.
 	const now = Date.now(); // eslint-disable-line react-hooks/purity
@@ -122,7 +124,18 @@ export default async function PersonPage(props: {
 						<EditPersonPane person={person} />
 					</div>
 					<div className="d-flex gap-3 flex-column flex-md-row align-items-start">
-						<PersonImage person={person} width={256} />
+						<div style={{ width: 340, maxWidth: "100%" }}>
+							<PersonPhotoCarousel
+								person={person}
+								width={256}
+								canUpload={!!session.user}
+							/>
+							{session.user && (
+								<div className="mt-2">
+									<DropArea prefix={person.id} />
+								</div>
+							)}
+						</div>
 						<SimpleTable props={personProps} />
 					</div>
 
@@ -164,7 +177,6 @@ export default async function PersonPage(props: {
 				highlightId={person.id}
 				linkMode="person"
 			/>
-			<PersonImages person={person} />
 		</div>
 	);
 }
