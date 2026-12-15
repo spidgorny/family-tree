@@ -155,9 +155,16 @@ function SignInForm(props: { onSuccess: () => void }) {
 
 function SignOut(props: { onSuccess: () => void }) {
 	const signOut = async () => {
-		const res = await axios.post("/api/auth/logout");
-		console.log("POST /logout", res);
+		try {
+			await axios.post("/api/auth/logout");
+		} catch (e) {
+			console.error(e);
+		}
 		props.onSuccess();
+		// Hard navigation: clears the SWR session cache so the login
+		// screen replaces the protected page instead of stale content.
+		// eslint-disable-next-line @next/next/no-location-assign-relative-destination -- intentional hard reload on sign-out
+		window.location.assign("/");
 	};
 
 	return (

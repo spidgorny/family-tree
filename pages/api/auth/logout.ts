@@ -6,7 +6,6 @@ export default async function logoutHandler(
 	res: NextApiResponse,
 ) {
 	const session = await getMySession(req, res);
-	session.user = undefined;
-	await session.save();
+	session.destroy();
 	res.status(200).json({ status: "ok" });
 }
