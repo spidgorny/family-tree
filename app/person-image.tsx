@@ -40,12 +40,14 @@ export function PersonImage({
 	return (
 		<div>
 			{person.doc?.preview ? (
-				<Image
+				// eslint-disable-next-line @next/next/no-img-element -- data URL; object-fit avoids aspect distortion
+				<img
 					src={`data:image/png;base64,${person.doc.preview}`}
 					width={width ?? 64}
 					height={width ?? 64}
 					alt={t("photo.face")}
 					className="rounded-circle"
+					style={{ objectFit: "cover" }}
 				/>
 			) : (
 				<Image

@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import type { WholeTreeLayout } from "../lib/common/whole-tree-layout";
 import { useTranslation } from "../lib/i18n-client";
@@ -273,13 +272,14 @@ export function WholeTreeGraph(props: {
 											href={`/person/${p.id}`}
 											className="flex-grow-1 d-flex flex-column align-items-center justify-content-center text-decoration-none pt-1 px-1"
 										>
-											<Image
+											{/* eslint-disable-next-line @next/next/no-img-element -- photos come from auth-gated routes; object-fit avoids aspect distortion */}
+											<img
 												src={p.img}
 												alt={p.fullname}
 												width={40}
 												height={40}
 												className="rounded-circle border"
-												unoptimized
+												style={{ objectFit: "cover" }}
 											/>
 											<span
 												className="text-body"

@@ -13,12 +13,14 @@ export async function ClickableFace(props: { id: string }) {
 		<div className="border rounded-3 p-1 d-flex gap-2">
 			<Link href={`/person/${person.id}`}>
 				{person.doc?.preview ? (
-					<Image
+					// eslint-disable-next-line @next/next/no-img-element -- data URL; object-fit avoids aspect distortion
+					<img
 						src={`data:image/png;base64,${person.doc.preview}`}
 						width={64}
 						height={64}
 						alt={t("photo.face")}
 						className="rounded-circle"
+						style={{ objectFit: "cover" }}
 					/>
 				) : (
 					<Image

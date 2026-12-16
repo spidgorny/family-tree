@@ -14,12 +14,14 @@ export function RenderComment(props: { el: CommentRow }) {
 		<div className="d-flex gap-3">
 			<div>
 				{commenter?.doc?.preview ? (
-					<Image
+					// eslint-disable-next-line @next/next/no-img-element -- data URL; object-fit avoids aspect distortion
+					<img
 						src={`data:image/png;base64,${commenter.doc.preview}`}
 						width={64}
 						height={64}
 						alt={t("photo.face")}
 						className="rounded-circle"
+						style={{ objectFit: "cover" }}
 					/>
 				) : (
 					<Image

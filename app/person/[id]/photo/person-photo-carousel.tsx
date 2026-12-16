@@ -1,6 +1,5 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import Image from "next/image";
 import { PersonRowNormalized } from "../../../../test/types.ts";
 import { useFiles } from "./person-images.tsx";
 import { isSupportedPhoto, uploadPersonPhotos } from "./upload-photos.ts";
@@ -192,16 +191,13 @@ export function PersonPhotoCarousel(props: {
 					}
 				}}
 			>
-				<Image
+				{/* eslint-disable-next-line @next/next/no-img-element -- slides come from auth-gated routes; plain img loads with the session cookie and object-fit preserves aspect */}
+				<img
 					src={slides[index].src}
 					alt={slides[index].alt}
 					width={width}
 					height={width}
 					className="w-100 h-100 object-fit-contain"
-					priority={index === 0}
-					// Slides come from auth-gated routes (/api/photo, /api/s3);
-					// the image optimizer fetches without the session cookie.
-					unoptimized
 				/>
 				{active?.kind !== "noface" && (
 					<button
