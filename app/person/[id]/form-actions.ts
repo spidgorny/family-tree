@@ -12,8 +12,11 @@ import invariant from "tiny-invariant";
 import { getMySession, getPageSession } from "../../../lib/auth-session";
 import { getS3Storage } from "../../../lib/S3Storage.ts";
 import { logChange, logFieldChanges } from "../../../lib/change-log";
+import { getPeopleData, normalizePerson } from "../../../lib/people-data";
 
 export async function savePerson(id: string, formData: FormData) {
+	const session = await getPageSession();
+	invariant(session.user, "Access denied. No user.");
 	const data = Object.fromEntries(formData.entries()) as Record<string, any>;
 	const db = await getDb();
 	const before = (await db.people.selectOne({ id })) as PersonRow | undefined;
@@ -74,25 +77,14 @@ export async function setDefaultPhoto(
 }
 
 export async function getPeople(): Promise<PersonRowNormalized[]> {
-	const db = await getDb();
-	const peopleList = (await db.people.select(
-		{},
-		{ sort: { de: -1 } },
-	)) as PersonRow[];
-	return peopleList.map(normalizePerson);
+	const session = await getPageSession();
+	invariant(session.user, "Access denied. No user.");
+	return getPeopleData();
 }
 
-let normalizePerson = (person: PersonRow): PersonRowNormalized => ({
-	...person,
-	fullname: person.fullname ?? `${person.fn} ${person.mn} ${person.sn}`,
-	spouse: person.spouse
-		? Array.isArray(person.spouse)
-			? person.spouse
-			: [person.spouse]
-		: [],
-});
-
 export async function getPerson(id: string) {
+	const session = await getPageSession();
+	invariant(session.user, "Access denied. No user.");
 	const db = await getDb();
 	const person = (await db.people.selectOne({ id })) as PersonRow;
 	return person ? (normalizePerson(person) as PersonRowNormalized) : null;
@@ -281,6 +273,8 @@ export async function addParent(id: string, type: string, formData: FormData) {
 }
 
 export async function addPerson(formData: FormData) {
+	const session = await getPageSession();
+	invariant(session.user, "Access denied. No user.");
 	const data = Object.fromEntries(
 		formData.entries(),
 	) as Partial<PersonRowNormalized>;
@@ -305,6 +299,7 @@ export async function addPerson(formData: FormData) {
 
 export async function addComment(personId: string, formData: FormData) {
 	const session = await getPageSession();
+	invariant(session.user, "Access denied. No user.");
 	const data = Object.fromEntries(formData.entries()) as Partial<CommentRow>;
 	invariant(personId, "empty personId");
 	invariant(data.bodytext, "empty comment?");

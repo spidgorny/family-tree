@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getDb } from "../../lib/pg-sql/db-config";
 import { getTranslator } from "../../lib/i18n-server";
+import { getPageSession } from "../../lib/auth-session";
 
 export async function generateMetadata(): Promise<Metadata> {
 	const t = await getTranslator();
@@ -60,6 +61,8 @@ const COLUMNS =
 export default async function ChangeLogPage(props: {
 	searchParams: Promise<{ person?: string }>;
 }) {
+	const session = await getPageSession();
+	if (!session.user) return null;
 	const { person: personId } = await props.searchParams;
 	const t = await getTranslator();
 	const db = await getDb();

@@ -29,6 +29,7 @@ export default async function Home(props: {
 }) {
 	const searchParams = await props.searchParams;
 	const session = await getPageSession();
+	if (!session.user) return null;
 	const sessionPerson = await getSessionPerson(session);
 	const locale = await getServerLocale();
 	const t = createTranslator(locale);

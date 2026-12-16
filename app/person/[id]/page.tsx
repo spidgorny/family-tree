@@ -30,6 +30,8 @@ const getPersonCached = cache(getPerson);
 export async function generateMetadata(props: {
 	params: Promise<{ id: string }>;
 }): Promise<Metadata> {
+	const session = await getPageSession();
+	if (!session.user) return { title: { absolute: "Family Tree" } };
 	try {
 		const t = await getTranslator();
 		const id = (await props.params).id;
@@ -74,9 +76,10 @@ export async function generateMetadata(props: {
 export default async function PersonPage(props: {
 	params: Promise<{ id: string }>;
 }) {
+	const session = await getPageSession();
+	if (!session.user) return null;
 	const id = (await props.params).id;
 	const person = await getPersonCached(id);
-	const session = await getPageSession();
 	const locale = await getServerLocale();
 	const t = createTranslator(locale);
 	invariant(person, `person not found by id=[${id}]`);

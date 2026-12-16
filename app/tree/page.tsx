@@ -16,6 +16,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function WholeTreePage() {
 	const session = await getPageSession();
+	if (!session.user) return null;
 	const t = await getTranslator();
 	const sessionPerson = await getSessionPerson(session);
 	const people = await getPeople();

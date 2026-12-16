@@ -2,6 +2,7 @@
 import axios from "axios";
 import { PropsWithChildren, useId, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useClientSession } from "../lib/use-client-session";
 import { useMediaQuery } from "usehooks-ts";
 import { useTranslation } from "../lib/i18n-client";
@@ -9,17 +10,31 @@ import type { Locale } from "../lib/i18n";
 
 function LanguageSelect() {
 	const { locale, setLocale, t } = useTranslation();
+	const languages: { code: Locale; label: string; flag: string }[] = [
+		{ code: "en", label: "English", flag: "🇬🇧" },
+		{ code: "ru", label: "Русский", flag: "🇷🇺" },
+		{ code: "uk", label: "Українська", flag: "🇺🇦" },
+	];
 	return (
-		<select
+		<div
+			role="group"
 			aria-label={t("header.language")}
-			className="form-select form-select-sm bg-dark text-white border-secondary w-auto"
-			value={locale}
-			onChange={(e) => setLocale(e.target.value as Locale)}
+			className="d-flex align-items-center gap-1"
 		>
-			<option value="en">EN</option>
-			<option value="ru">RU</option>
-			<option value="uk">UK</option>
-		</select>
+			{languages.map(({ code, label, flag }) => (
+				<button
+					key={code}
+					type="button"
+					className={`btn btn-sm ${locale === code ? "btn-light" : "btn-outline-secondary"}`}
+					aria-label={label}
+					aria-pressed={locale === code}
+					title={label}
+					onClick={() => setLocale(code)}
+				>
+					<span aria-hidden="true">{flag}</span>
+				</button>
+			))}
+		</div>
 	);
 }
 
@@ -27,7 +42,7 @@ export function MainHeader() {
 	const isSSR = typeof window === "undefined";
 	const isLargeScreen = useMediaQuery("(min-width: 768px)") || isSSR;
 	return (
-		<header className="bg-dark p-2 d-flex justify-content-between gap-2 pe-2">
+		<header className="bg-dark p-2 d-flex flex-wrap justify-content-between gap-2 pe-2">
 			{!isLargeScreen && (
 				<h4 className="fs-6 text-nowrap mb-0">
 					<Link
@@ -59,7 +74,7 @@ function SignInOrOut() {
 
 	if (session.user) {
 		return (
-			<div className="d-flex gap-3 align-items-center">
+			<div className="d-flex flex-wrap gap-3 align-items-center">
 				<LanguageSelect />
 				<Link
 					href="/tree"
@@ -92,6 +107,7 @@ function SignInOrOut() {
 }
 
 function SignInForm(props: { onSuccess: () => void }) {
+	const router = useRouter();
 	const [error, setError] = useState<Error | null>(null);
 	const uid = useId().replace(/:/g, "");
 	const { t } = useTranslation();
@@ -103,6 +119,7 @@ function SignInForm(props: { onSuccess: () => void }) {
 		try {
 			await axios.post("/api/auth/login", data);
 			props.onSuccess();
+			router.refresh();
 		} catch (e) {
 			console.error(e);
 			setError(
