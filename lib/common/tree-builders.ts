@@ -13,10 +13,10 @@ export function photoUrlForPerson(person: PersonRowNormalized): string {
 	// payload. The chosen default S3 upload wins over the DB preview;
 	// people without any photo get a sex-matched silhouette placeholder.
 	if (person.doc?.defaultS3File) {
-		return `/api/s3/${person.id}/${encodeURIComponent(person.doc.defaultS3File)}`;
+		return `/api/s3/${encodeURIComponent(person.id)}/${encodeURIComponent(person.doc.defaultS3File)}`;
 	}
 	if (person.doc?.preview) {
-		return `/api/photo/${person.id}`;
+		return `/api/photo/${encodeURIComponent(person.id)}`;
 	}
 	return placeholderAvatar(person.sex);
 }

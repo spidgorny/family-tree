@@ -9,6 +9,10 @@ import {
 import { PersonRowNormalized } from "../test/types";
 import { useRouter } from "next/navigation";
 import { useTranslation } from "../lib/i18n-client";
+import {
+	chartNodeTemplate,
+	escapeChartText,
+} from "../lib/common/chart-template";
 
 export default function ApexTreeClient(props: {
 	id: string;
@@ -50,27 +54,17 @@ export default function ApexTreeClient(props: {
 				content: string,
 				node: Node & PersonRowNormalized & { imageUrl?: string },
 			) => {
-				const isHighlighted =
-					props.highlightId !== undefined &&
-					node?.id === props.highlightId;
-				const nodeBorder = isHighlighted
-					? "border: 2px solid #39ff14; box-shadow: 0 0 8px #39ff14, 0 0 18px rgba(57,255,20,.55); background-color: #c1f7c1;"
-					: "border: solid 1px silver;";
-				const nameHref =
-					props.linkMode === "person"
-						? `/person/${node?.id}`
-						: `?person=${node?.id}`;
-				return `<div xmlns="http://www.w3.org/1999/xhtml" style="display:contents; width: 100%; height: 100%;">
-<div class="person-card" data-person-id="${node?.id}" style='display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; height: 100%; padding-top: 3px; cursor: pointer; ${nodeBorder} border-radius:5px'>
-<div style="flex-grow: 1;">
-${node.imageUrl ? `<img src="${node.imageUrl}" width="32" height="32" class="rounded-circle d-block mx-auto bg-dark" alt="${t("photo.face")}"/>` : `<div class="d-block border rounded-circle mx-auto" style="width:32px; height:32px"></div>`}
-<a href="${nameHref}" style="display: block; font-size: 9pt; text-decoration: none; line-height: 0.9em" class="CleverLink">${content}</a>
-</div>
-<div style="min-height: 0.5em; width: 100%; background-color: ${node?.sex === "1" ? "#8dd7fe" : "#e0b9fe"}; font-size: 8pt">
-<a href="/person/${node?.id}" style="text-decoration: none" class="CleverLink">${t("chart.more")}</a>
-</div>
-</div>
-</div>`;
+				return chartNodeTemplate({
+					content,
+					id: node.id,
+					imageUrl: node.imageUrl,
+					faceLabel: t("photo.face"),
+					moreLabel: t("chart.more"),
+					sex: node.sex,
+					highlighted:
+						props.highlightId !== undefined && node.id === props.highlightId,
+					linkMode: props.linkMode,
+				});
 			},
 			borderColor: "",
 			borderStyle: "",
@@ -83,7 +77,7 @@ ${node.imageUrl ? `<img src="${node.imageUrl}" width="32" height="32" class="rou
 			enableTooltip: false,
 			tooltipId: "apextree-tooltip-container",
 			tooltipTemplate: (content: string) => {
-				return `<div style='display: flex; justify-content: center; align-items: center; text-align: center; height: 100%;'>${content}</div>`;
+				return `<div style='display: flex; justify-content: center; align-items: center; text-align: center; height: 100%;'>${escapeChartText(content)}</div>`;
 			},
 			tooltipMaxWidth: 100,
 			tooltipBorderColor: "#BCBCBC",
@@ -138,7 +132,9 @@ ${node.imageUrl ? `<img src="${node.imageUrl}" width="32" height="32" class="rou
 			}
 			// @ts-ignore
 			window.nextRouter.push(
-				props.linkMode === "person" ? `/person/${id}` : `?person=${id}`,
+				props.linkMode === "person"
+					? `/person/${encodeURIComponent(id)}`
+					: `?person=${encodeURIComponent(id)}`,
 			);
 		};
 		[...document.querySelectorAll<HTMLElement>(".person-card")].forEach(

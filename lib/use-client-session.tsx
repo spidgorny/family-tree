@@ -4,8 +4,9 @@ import { useEffect, useState } from "react";
 import { Node } from "../components/apextree/models";
 
 export interface ServerSession {
-	user?: string; // email (kept for compatibility with existing cookies)
-	personId?: string; // stable identity, preferred over email
+	user?: string;
+	personId?: string;
+	authVersion?: number;
 }
 
 export interface ClientSession {

@@ -1,6 +1,12 @@
 "use client";
 import axios from "axios";
-import { PropsWithChildren, useId, useState } from "react";
+import {
+	PropsWithChildren,
+	useEffect,
+	useId,
+	useState,
+	type FormEvent,
+} from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useClientSession } from "../lib/use-client-session";
@@ -108,67 +114,108 @@ function SignInOrOut() {
 
 function SignInForm(props: { onSuccess: () => void }) {
 	const router = useRouter();
-	const [error, setError] = useState<Error | null>(null);
+	const [error, setError] = useState<string | null>(null);
+	const [sent, setSent] = useState(false);
+	const [token, setToken] = useState<string | null>(null);
+	const [pending, setPending] = useState(false);
 	const uid = useId().replace(/:/g, "");
-	const { t } = useTranslation();
+	const { locale, t } = useTranslation();
 
-	const signIn = async (e: any) => {
+	useEffect(() => {
+		const frame = requestAnimationFrame(() => {
+			const params = new URLSearchParams(window.location.hash.slice(1));
+			const value = params.get("sign-in");
+			if (value) {
+				window.history.replaceState(
+					null,
+					"",
+					window.location.pathname + window.location.search,
+				);
+				setToken(value);
+			}
+		});
+		return () => cancelAnimationFrame(frame);
+	}, []);
+
+	const signIn = async (e: FormEvent<HTMLFormElement>) => {
 		e.preventDefault();
 		setError(null);
-		const data = Object.fromEntries(new FormData(e.target).entries());
+		setPending(true);
 		try {
-			await axios.post("/api/auth/login", data);
-			props.onSuccess();
-			router.refresh();
+			if (token) {
+				await axios.post("/api/auth/verify", { token });
+				props.onSuccess();
+				router.refresh();
+			} else {
+				const data = Object.fromEntries(
+					new FormData(e.currentTarget).entries(),
+				);
+				await axios.post("/api/auth/login", { ...data, locale });
+				setSent(true);
+			}
 		} catch (e) {
-			console.error(e);
+			const status = axios.isAxiosError(e) ? e.response?.status : undefined;
 			setError(
-				new Error(
-					e?.response?.data?.status === "login denied"
-						? t("auth.loginDenied")
+				status === 429
+					? t("auth.rateLimited")
+					: token && status === 400
+						? t("auth.invalidLink")
 						: t("auth.genericError"),
-				),
 			);
+		} finally {
+			setPending(false);
 		}
 	};
 
 	return (
 		<form onSubmit={signIn}>
-			<div className="mb-3">
-				<label htmlFor={`${uid}-email`} className="form-label">
-					{t("auth.emailAddress")}
-				</label>
-				<input
-					id={`${uid}-email`}
-					type="email"
-					name="email"
-					className="form-control"
-					placeholder={t("auth.placeholderEmail")}
-					autoComplete="email"
-					required
-				/>
-			</div>
-			<div className="mb-3">
-				<label htmlFor={`${uid}-dob`} className="form-label">
-					{t("auth.dateOfBirth")}
-				</label>
-				<input
-					id={`${uid}-dob`}
-					type="date"
-					name="dateOfBirth"
-					className="form-control"
-					autoComplete="bday"
-					required
-				/>
-			</div>
+			{token ? (
+				<p>{t("auth.confirmLinkHint")}</p>
+			) : (
+				<div className="mb-3">
+					<label htmlFor={`${uid}-email`} className="form-label">
+						{t("auth.emailAddress")}
+					</label>
+					<input
+						id={`${uid}-email`}
+						type="email"
+						name="email"
+						className="form-control"
+						placeholder={t("auth.placeholderEmail")}
+						autoComplete="email"
+						required
+					/>
+				</div>
+			)}
 
-			<button className="btn btn-primary w-100 py-2" type="submit">
-				{t("auth.signIn")}
+			<button
+				className="btn btn-primary w-100 py-2"
+				type="submit"
+				disabled={pending}
+			>
+				{t(token ? "auth.confirmLink" : "auth.sendLink")}
 			</button>
+			{token && (
+				<button
+					className="btn btn-link w-100 mt-2"
+					type="button"
+					onClick={() => {
+						setToken(null);
+						setError(null);
+					}}
+				>
+					{t("auth.requestNewLink")}
+				</button>
+			)}
+			{sent && !token && (
+				<div className="alert alert-info mt-3 mb-0" role="status">
+					{t("auth.checkEmail")}
+				</div>
+			)}
 
 			{error && (
 				<div className="alert alert-danger mt-3 mb-0" role="alert">
-					{error.message}
+					{error}
 				</div>
 			)}
 		</form>

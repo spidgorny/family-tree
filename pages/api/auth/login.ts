@@ -1,79 +1,86 @@
-import { NextApiRequest, NextApiResponse } from "next";
+import type { NextApiRequest, NextApiResponse } from "next";
 import { getDb } from "../../../lib/pg-sql/db-config";
-import { getMySession } from "../../../lib/auth-session";
-
-const LOGIN_MAX_FAILURES = 5;
-
-type LoginDb = Awaited<ReturnType<typeof getDb>>;
-
-async function isLoginLocked(db: LoginDb, key: string): Promise<boolean> {
-	// pg-promise's query() resolves to the rows array for SELECTs.
-	const rows = (await db.query(
-		'select locked_until from "family-tree".login_attempts where key = $1',
-		[key],
-	)) as unknown as Array<{ locked_until?: string }>;
-	const lockedUntil = rows?.[0]?.locked_until;
-	return !!lockedUntil && new Date(lockedUntil) > new Date();
-}
-
-async function recordLoginFailure(db: LoginDb, key: string) {
-	await db.query(
-		`insert into "family-tree".login_attempts (key, attempts, window_start, locked_until)
-		 values ($1, 1, now(), null)
-		 on conflict (key) do update set
-			attempts = case when now() - login_attempts.window_start > interval '15 minutes' then 1 else login_attempts.attempts + 1 end,
-			window_start = case when now() - login_attempts.window_start > interval '15 minutes' then now() else login_attempts.window_start end,
-			locked_until = case
-				when (case when now() - login_attempts.window_start > interval '15 minutes' then 1 else login_attempts.attempts + 1 end) >= $2
-				then now() + interval '15 minutes'
-				else login_attempts.locked_until end`,
-		[key, LOGIN_MAX_FAILURES],
-	);
-}
-
-async function clearLoginFailures(db: LoginDb, key: string) {
-	await db.query('delete from "family-tree".login_attempts where key = $1', [
-		key,
-	]);
-}
+import {
+	authConfig,
+	browserCookieName,
+	browserCookieValue,
+	hashToken,
+	isJsonSameOrigin,
+	newLoginToken,
+	requestAddress,
+	sendLoginEmail,
+	withinRequestLimit,
+} from "../../../lib/magic-link";
 
 export default async function loginHandler(
 	req: NextApiRequest,
 	res: NextApiResponse,
 ) {
-	const session = await getMySession(req, res);
-	const emailRaw = req.body?.email;
-	const dateOfBirth = req.body?.dateOfBirth;
-	const parsedDob =
-		typeof dateOfBirth === "string" ? new Date(dateOfBirth) : null;
-	if (
-		typeof emailRaw !== "string" ||
-		!emailRaw.trim() ||
-		!parsedDob ||
-		isNaN(parsedDob.getTime())
-	) {
-		return res.status(400).json({ status: "login denied" });
+	res.setHeader("Cache-Control", "no-store");
+	if (req.method !== "POST") {
+		res.setHeader("Allow", "POST");
+		return res.status(405).json({ status: "method not allowed" });
 	}
-	const email = emailRaw.trim().toLowerCase();
-	const dob = parsedDob.toISOString().substring(0, 10);
-	const db = await getDb();
-	const rateLimitKey = `email:${email}`;
-	if (await isLoginLocked(db, rateLimitKey)) {
-		return res.status(429).json({ status: "login denied" });
+	const email =
+		typeof req.body?.email === "string"
+			? req.body.email.trim().toLowerCase()
+			: "";
+	if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+		return res.status(400).json({ status: "invalid request" });
 	}
-	const rows = (await db.query(
-		`select id, email from "family-tree".people
-		 where lower(trim(email)) = $1 and bfdate = $2::date and alive = 1 limit 1`,
-		[email, dob],
-	)) as unknown as Array<{ id: string; email: string }>;
-	const person = rows?.[0];
-	if (person) {
-		await clearLoginFailures(db, rateLimitKey);
-		session.user = person.email;
-		session.personId = person.id;
-		await session.save();
-		return res.status(200).json({ status: "ok" });
+
+	try {
+		const config = authConfig();
+		if (!isJsonSameOrigin(req, config.origin)) {
+			return res.status(403).json({ status: "invalid request" });
+		}
+		const address = requestAddress(req);
+		const db = await getDb();
+		await db.query(
+			`DELETE FROM "family-tree".auth_request_limits WHERE window_start < now() - interval '1 day'`,
+		);
+		await db.query(
+			`DELETE FROM "family-tree".auth_tokens WHERE expires_at < now() - interval '1 day'`,
+		);
+		if (!(await withinRequestLimit(db, `ip:${address}`, 30))) {
+			return res.status(429).json({ status: "rate limited" });
+		}
+		const browser = browserCookieValue(req, config.origin) ?? newLoginToken();
+		const secure = config.origin.startsWith("https:") ? "; Secure" : "";
+		res.setHeader(
+			"Set-Cookie",
+			`${browserCookieName(config.origin)}=${browser}; HttpOnly; SameSite=Lax; Path=/; Max-Age=900${secure}`,
+		);
+		if (await withinRequestLimit(db, `email:${email}`, 3)) {
+			const rows = (await db.query(
+				`SELECT a.person_id, a.email FROM "family-tree".auth_accounts a
+				 JOIN "family-tree".people p ON p.id = a.person_id
+				 WHERE a.email = $1 AND a.enabled AND p.alive = 1`,
+				[email],
+			)) as unknown as Array<{ person_id: string; email: string }>;
+			const account = rows[0];
+			if (account) {
+				const token = newLoginToken();
+				await db.query(
+					`INSERT INTO "family-tree".auth_tokens (token_hash, person_id, email, browser_hash, expires_at)
+					 VALUES ($1, $2, $3, $4, now() + interval '15 minutes')`,
+					[
+						hashToken(token),
+						account.person_id,
+						account.email,
+						hashToken(browser),
+					],
+				);
+				try {
+					await sendLoginEmail(config, account.email, token, req.body?.locale);
+				} catch (error) {
+					console.error("Failed to send sign-in email", error);
+				}
+			}
+		}
+		return res.status(202).json({ status: "accepted" });
+	} catch (error) {
+		console.error("Sign-in request failed", error);
+		return res.status(503).json({ status: "unavailable" });
 	}
-	await recordLoginFailure(db, rateLimitKey);
-	return res.status(400).json({ status: "login denied" });
 }
