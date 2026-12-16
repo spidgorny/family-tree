@@ -3,6 +3,7 @@ import { PersonRowNormalized } from "../test/types.ts";
 import Image from "next/image";
 import { useFiles } from "./person/[id]/photo/person-images.tsx";
 import { placeholderAvatar } from "../lib/common/placeholder-avatar.ts";
+import { useTranslation } from "../lib/i18n-client";
 
 export function PersonImage({
 	person,
@@ -11,6 +12,7 @@ export function PersonImage({
 	person: PersonRowNormalized;
 	width?: number;
 }) {
+	const { t } = useTranslation();
 	const { data: currentPhotos } = useFiles(person.id);
 
 	if (currentPhotos.length > 0) {
@@ -42,7 +44,7 @@ export function PersonImage({
 					src={`data:image/png;base64,${person.doc.preview}`}
 					width={width ?? 64}
 					height={width ?? 64}
-					alt="Face"
+					alt={t("photo.face")}
 					className="rounded-circle"
 				/>
 			) : (
@@ -50,7 +52,7 @@ export function PersonImage({
 					src={placeholderAvatar(person.sex)}
 					width={width ?? 64}
 					height={width ?? 64}
-					alt="No photo"
+					alt={t("photo.noPhoto")}
 				/>
 			)}
 		</div>

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { transliterate as tr } from "transliteration";
 import { PersonRowNormalized } from "../test/types.ts";
+import { useTranslation } from "../lib/i18n-client";
 
 /**
  * Filterable list of people for picking one (spouse/parent/child selects).
@@ -17,6 +18,7 @@ export function PersonPicker(props: {
 	onSelect: (id: string | null) => void;
 }) {
 	const [query, setQuery] = useState("");
+	const { t } = useTranslation();
 
 	const filtered = useMemo(() => {
 		const q = query.trim().toLowerCase();
@@ -51,8 +53,8 @@ export function PersonPicker(props: {
 			<input
 				type="search"
 				className="form-control mb-2"
-				placeholder="Filter people…"
-				aria-label="Filter people"
+				placeholder={t("people.searchPeople")}
+				aria-label={t("people.searchPeople")}
 				value={query}
 				onChange={(e) => setQuery(e.target.value)}
 			/>
@@ -61,7 +63,9 @@ export function PersonPicker(props: {
 				style={{ maxHeight: 260 }}
 			>
 				{filtered.length === 0 ? (
-					<div className="list-group-item text-muted">No people found</div>
+					<div className="list-group-item text-muted">
+						{t("people.noPeopleFound")}
+					</div>
 				) : (
 					filtered.map((person) => (
 						// Rows are divs (not <button>) and flex-shrink-0:

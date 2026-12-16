@@ -2,16 +2,18 @@ import { ClickableFace } from "../../../components/clickable-face.tsx";
 import { AddChildPane } from "./child/add-child-pane.tsx";
 import { getPerson } from "./form-actions.ts";
 import { PersonRowNormalized, Spouse } from "../../../test/types.ts";
+import { getTranslator } from "../../../lib/i18n-server";
 import invariant from "tiny-invariant";
 
 export async function SpouseAndChildrenInfo(props: {
 	person: PersonRowNormalized;
 	spouseData: Spouse;
 }) {
+	const t = await getTranslator();
 	const spousePerson = await getPerson(props.spouseData.id);
 	// invariant(spousePerson, `spousePerson missing for ${props.spouseData.id}`);
 	if (!spousePerson) {
-		return "No Spouse";
+		return t("panes.noSpouse");
 	}
 	return (
 		<div className="d-flex gap-3 mb-3">

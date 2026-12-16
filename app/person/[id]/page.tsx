@@ -20,6 +20,8 @@ import { SpouseAndChildrenInfo } from "./spouse-and-children-info.tsx";
 import { PersonPhotoCarousel } from "./photo/person-photo-carousel.tsx";
 import { DropArea } from "./photo/drop-area.tsx";
 import { getPageSession } from "../../../lib/auth-session";
+import { createTranslator } from "../../../lib/i18n";
+import { getServerLocale, getTranslator } from "../../../lib/i18n-server";
 
 const YEAR = 365 * 24 * 60 * 60 * 1000;
 
@@ -29,19 +31,20 @@ export async function generateMetadata(props: {
 	params: Promise<{ id: string }>;
 }): Promise<Metadata> {
 	try {
+		const t = await getTranslator();
 		const id = (await props.params).id;
 		const person = await getPersonCached(id);
 		if (!person) {
-			return { title: "Person not found" };
+			return { title: t("person.notFoundTitle") };
 		}
 		const birth = utcDate(person.bfdate);
 		const death = utcDate(person.dfdate);
 		const lifespan = birth
 			? death
 				? `${birth} – ${death}`
-				: `born ${birth}`
+				: t("person.born", { date: birth })
 			: death
-				? `died ${death}`
+				? t("person.died", { date: death })
 				: "";
 		const parts = [lifespan, person.pl_full, person.occu].filter(
 			Boolean,
@@ -74,30 +77,34 @@ export default async function PersonPage(props: {
 	const id = (await props.params).id;
 	const person = await getPersonCached(id);
 	const session = await getPageSession();
+	const locale = await getServerLocale();
+	const t = createTranslator(locale);
 	invariant(person, `person not found by id=[${id}]`);
 	// Server component rendered per request, so Date.now() is stable for this render.
 	const now = Date.now(); // eslint-disable-line react-hooks/purity
 	let age = person.bfdate
-		? `[${((now - person.bfdate.getTime()) / YEAR).toFixed(2)} years ago]`
+		? t("person.yearsAgo", { value: ((now - person.bfdate.getTime()) / YEAR).toFixed(2) })
 		: "";
 	let yearsSinceDeath = person.dfdate
-		? `[${((now - person.dfdate.getTime()) / YEAR).toFixed(2)} years ago]`
+		? t("person.yearsAgo", { value: ((now - person.dfdate.getTime()) / YEAR).toFixed(2) })
 		: "";
 	const personProps: Record<string, any> = {
-		"First Name": person.fn,
-		"Middle Name": person.mn,
-		Surname: person.sn,
-		Occupation: person.occu,
+		[t("person.firstName")]: person.fn,
+		[t("person.middleName")]: person.mn,
+		[t("person.surname")]: person.sn,
+		[t("person.occupation")]: person.occu,
 		...(person.bfdate
-			? { Birthday: `${utcDate(person.bfdate)} ${age}` }
+			? { [t("person.birthday")]: `${utcDate(person.bfdate)} ${age}` }
 			: {}),
-		Location: person.pl_full,
-		Email: person.email,
+		[t("person.location")]: person.pl_full,
+		[t("person.email")]: person.email,
 		...(person.dfdate
-			? { Deathday: `${utcDate(person.dfdate)} ${yearsSinceDeath}` }
+			? { [t("person.deathday")]: `${utcDate(person.dfdate)} ${yearsSinceDeath}` }
 			: {}),
-		...(person.dreason ? { "Death reason": person.dreason } : {}),
-		Edited: utcDate(person.de),
+		...(person.dreason
+			? { [t("person.deathReason")]: person.dreason }
+			: {}),
+		[t("person.edited")]: utcDate(person.de),
 	};
 	const spouseList = person.spouse
 		? Array.isArray(person.spouse)
@@ -108,7 +115,7 @@ export default async function PersonPage(props: {
 	const childrenTree = buildChildrenTreeFrom(people, person.id);
 	return (
 		<div>
-			<h4 className="mt-3">Parents</h4>
+			<h4 className="mt-3">{t("person.parents")}</h4>
 			<div className="d-flex gap-3 mb-3">
 				<div style={{ flex: 1 }}>
 					{person.father?.id && <ClickableFace id={person.father.id} />}
@@ -130,7 +137,7 @@ export default async function PersonPage(props: {
 							href={`/changelog?person=${person.id}`}
 							className="btn btn-outline-secondary btn-sm text-nowrap"
 						>
-							History
+							{t("person.history")}
 						</Link>
 						<EditPersonPane person={person} />
 					</div>
@@ -155,7 +162,7 @@ export default async function PersonPage(props: {
 				{person.comment && (
 					<div className="card-footer">
 						<div className="fw-semibold mb-1">
-							About {person.fn || person.fullname}
+							{t("person.about", { name: person.fn || person.fullname })}
 						</div>
 						<div style={{ whiteSpace: "pre-wrap" }}>{person.comment}</div>
 					</div>
@@ -163,7 +170,7 @@ export default async function PersonPage(props: {
 			</div>
 
 			<div className="d-flex justify-content-between align-items-center">
-				<h4 className="mt-3">Descendants</h4>
+				<h4 className="mt-3">{t("person.descendants")}</h4>
 				<AddSpousePane to={person.id} />
 			</div>
 			{spouseList.map((spouse) => (
@@ -176,13 +183,12 @@ export default async function PersonPage(props: {
 
 			<CommentList person={person} className="mb-3" />
 
-			<h4 className="mt-3">Descendants chart</h4>
+			<h4 className="mt-3">{t("person.descendantsChart")}</h4>
 			<div className="text-muted small mb-2">
-				Drag to pan, scroll or use +/− to zoom. Click a person to open their
-				page.
+				{t("person.chartHint")}
 			</div>
 			<ApexTreeClient
-				key={person.id}
+				key={`${person.id}-${locale}`}
 				id="descendants"
 				data={childrenTree || undefined}
 				direction="top"

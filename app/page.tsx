@@ -1,11 +1,15 @@
 import type { Metadata } from "next";
+import { createTranslator } from "../lib/i18n";
+import { getServerLocale } from "../lib/i18n-server";
 import { getPeople, getPerson } from "./person/[id]/form-actions";
 
-export const metadata: Metadata = {
-	title: { absolute: "Family chart | Family Tree" },
-	description:
-		"Combined family chart — ancestors above and descendants below the selected person.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+	const t = createTranslator(await getServerLocale());
+	return {
+		title: { absolute: `${t("metadata.homeTitle")} | Family Tree` },
+		description: t("metadata.homeDescription"),
+	};
+}
 import ApexTreeClient from "./apex-tree-client";
 import {
 	buildChildrenTreeFrom,
@@ -26,6 +30,8 @@ export default async function Home(props: {
 	const searchParams = await props.searchParams;
 	const session = await getPageSession();
 	const sessionPerson = await getSessionPerson(session);
+	const locale = await getServerLocale();
+	const t = createTranslator(locale);
 	let rootId = searchParams.person ?? sessionPerson?.id ?? "HhMd8ezTTI";
 	const person = await getPerson(rootId);
 	invariant(person, "Person not found");
@@ -44,21 +50,19 @@ export default async function Home(props: {
 				</div>
 				<div>
 					<Link className="btn btn-outline-primary me-2" href="/tree">
-						Whole tree
+						{t("header.wholeTree")}
 					</Link>
 					<Link className="btn btn-outline-info" href={`/person/${person.id}`}>
-						more
+						{t("home.more")}
 					</Link>
 				</div>
 			</div>
-			<h5>Family chart:</h5>
+			<h5>{t("home.familyChart")}</h5>
 			<div className="text-muted small mb-2">
-				Ancestors above · {person.fn || "person"} in the
-				middle · descendants below. Drag to pan, scroll or use +/− to zoom.
-				Click a person to recenter the chart on them.
+				{t("home.caption", { name: person.fn || person.fullname })}
 			</div>
 			<ApexTreeClient
-				key={rootId}
+				key={`${rootId}-${locale}`}
 				id="combined"
 				parentsData={parentsTree}
 				childrenData={childrenTree}

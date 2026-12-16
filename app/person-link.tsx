@@ -3,8 +3,10 @@
 import { PersonRowNormalized } from "../test/types";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
+import { useTranslation } from "../lib/i18n-client";
 
 export function PersonLink(props: { person: PersonRowNormalized }) {
+	const { t } = useTranslation();
 	const pathname = usePathname();
 	const queryString = useSearchParams();
 	const isActive =
@@ -25,7 +27,7 @@ export function PersonLink(props: { person: PersonRowNormalized }) {
 				)}
 			</span>
 			<span className="visually-hidden">
-				{props.person.sex === "1" ? "Male" : "Female"}:
+				{props.person.sex === "1" ? t("person.male") : t("person.female")}:
 			</span>
 			{props.person.fullname}
 		</Link>

@@ -7,9 +7,11 @@ import { PersonRow, PersonRowNormalized } from "../test/types.ts";
 import { transliterate as tr } from "transliteration";
 import { useState } from "react";
 import { useMediaQuery } from "usehooks-ts";
+import { useTranslation } from "../lib/i18n-client";
 
 export function PeopleList() {
 	const context = useContext(SearchContext);
+	const { t } = useTranslation();
 	const { people } = usePeople();
 	// On mobile the list starts collapsed so the chart/content is visible
 	// immediately; the toggle in the card header expands it. Desktop
@@ -37,8 +39,8 @@ export function PeopleList() {
 					<input
 						type="search"
 						className="form-control flex-grow-1"
-						placeholder="Search people…"
-						aria-label="Search people"
+						placeholder={t("people.searchPeople")}
+						aria-label={t("people.searchPeople")}
 						value={context.q}
 						onChange={(e) => context.onChange(e.target.value)}
 					/>
@@ -47,7 +49,7 @@ export function PeopleList() {
 						className="btn btn-outline-secondary btn-sm d-md-none text-nowrap"
 						onClick={() => setMobileOpen((v) => !v)}
 						aria-expanded={open}
-						aria-label="Toggle people list"
+						aria-label={t("people.togglePeopleList")}
 					>
 						{open ? "▲" : "▼"}
 					</button>
@@ -59,7 +61,9 @@ export function PeopleList() {
 					>
 					<ul className="list-group list-group-flush">
 						{searchResults.length === 0 ? (
-							<li className="list-group-item text-muted">No people found</li>
+							<li className="list-group-item text-muted">
+								{t("people.noPeopleFound")}
+							</li>
 						) : (
 							searchResults.map((person: PersonRowNormalized) => (
 								<li

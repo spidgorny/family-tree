@@ -3,6 +3,7 @@
 import { useFormStatus } from "react-dom";
 import { addPerson, addSpouse } from "../form-actions.ts";
 import { SaveButton } from "spidgorny-react-helpers/save-button.tsx";
+import { useTranslation } from "../../../../lib/i18n-client";
 
 export function AddSpouseForm(props: { to: string; onClose: () => void }) {
 	return (
@@ -32,10 +33,11 @@ export function AddAnyPerson(props: { onClose: () => void }) {
 
 export function NewPersonForm(props: {}) {
 	const { pending } = useFormStatus();
+	const { t } = useTranslation();
 	return (
 		<div>
 			<label className="form-label d-block mb-3">
-				Email address
+				{t("forms.emailAddress")}
 				<input
 					name="email"
 					type="email"
@@ -44,19 +46,19 @@ export function NewPersonForm(props: {}) {
 				/>
 			</label>
 			<label className="form-label d-block mb-3">
-				First Name
+				{t("person.firstName")}
 				<input name="fn" className="form-control" />
 			</label>
 			<label className="form-label d-block mb-3">
-				Middle Name
+				{t("person.middleName")}
 				<input name="mn" className="form-control" />
 			</label>
 			<label className="form-label d-block mb-3">
-				Last Name
+				{t("person.surname")}
 				<input name="sn" className="form-control" />
 			</label>
 			<SaveButton type="submit" disabled={pending}>
-				Submit
+				{t("common.submit")}
 			</SaveButton>
 		</div>
 	);

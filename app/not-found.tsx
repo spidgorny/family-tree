@@ -1,11 +1,14 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import { getTranslator } from "../lib/i18n-server";
 
-export const metadata: Metadata = {
-	title: "Page not found",
-};
+export async function generateMetadata(): Promise<Metadata> {
+	const t = await getTranslator();
+	return { title: t("notFound.metaTitle") };
+}
 
-export default function NotFound() {
+export default async function NotFound() {
+	const t = await getTranslator();
 	return (
 		<main
 			className="d-flex justify-content-center align-items-center px-3 py-5"
@@ -19,12 +22,12 @@ export default function NotFound() {
 					<div style={{ fontSize: "2.5rem" }} aria-hidden="true">
 						🌲
 					</div>
-					<h4 className="card-title mb-2">404 — Page not found</h4>
+					<h4 className="card-title mb-2">{t("notFound.title")}</h4>
 					<p className="text-muted">
-						The page you&apos;re looking for doesn&apos;t exist or has moved.
+						{t("notFound.message")}
 					</p>
 					<Link href="/" className="btn btn-primary">
-						Go to home
+						{t("notFound.goHome")}
 					</Link>
 				</div>
 			</div>

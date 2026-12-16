@@ -3,9 +3,11 @@ import Link from "next/link";
 import Image from "next/image";
 import { getPerson } from "../app/person/[id]/form-actions.ts";
 import { placeholderAvatar } from "../lib/common/placeholder-avatar.ts";
+import { getTranslator } from "../lib/i18n-server";
 
 export async function ClickableFace(props: { id: string }) {
 	const person = (await getPerson(props.id)) as PersonRow;
+	const t = await getTranslator();
 	if (!person) return <div>No Person with id=[{props.id}]</div>;
 	return (
 		<div className="border rounded-3 p-1 d-flex gap-2">
@@ -15,7 +17,7 @@ export async function ClickableFace(props: { id: string }) {
 						src={`data:image/png;base64,${person.doc.preview}`}
 						width={64}
 						height={64}
-						alt="Face"
+						alt={t("photo.face")}
 						className="rounded-circle"
 					/>
 				) : (
@@ -23,7 +25,7 @@ export async function ClickableFace(props: { id: string }) {
 						src={placeholderAvatar(person.sex)}
 						width={64}
 						height={64}
-						alt="No photo"
+						alt={t("photo.noPhoto")}
 					/>
 				)}
 			</Link>

@@ -7,6 +7,7 @@ import { isSupportedPhoto, uploadPersonPhotos } from "./upload-photos.ts";
 import { placeholderAvatar } from "../../../../lib/common/placeholder-avatar.ts";
 import { setDefaultPhoto } from "../form-actions.ts";
 import { useRouter } from "next/navigation";
+import { useTranslation } from "../../../../lib/i18n-client";
 
 interface Slide {
 	key: string;
@@ -22,6 +23,7 @@ export function PersonPhotoCarousel(props: {
 	canUpload?: boolean;
 }) {
 	const { person } = props;
+	const { t } = useTranslation();
 	const width = props.width ?? 256;
 	const { data: s3Files, mutate, isLoading } = useFiles(person.id);
 	const [index, setIndex] = useState(0);
@@ -60,7 +62,7 @@ export function PersonPhotoCarousel(props: {
 					key: "noface",
 					kind: "noface",
 					src: placeholderAvatar(person.sex),
-					alt: "No photo",
+					alt: t("photo.noPhoto"),
 				},
 			];
 		}
@@ -75,7 +77,7 @@ export function PersonPhotoCarousel(props: {
 			];
 		}
 		return result;
-	}, [person, s3Files]);
+	}, [person, s3Files, t]);
 
 	// Keep the current slide valid, and jump to a newly uploaded photo.
 	// The initial SWR load must not count as "new" photos, so only start
@@ -132,7 +134,7 @@ export function PersonPhotoCarousel(props: {
 		const accepted = [...fileList].filter(isSupportedPhoto);
 		if (accepted.length === 0) {
 			setUploadError(
-				"Only JPG, PNG or GIF images can be uploaded.",
+				t("photo.onlyImages"),
 			);
 			return;
 		}
@@ -143,7 +145,7 @@ export function PersonPhotoCarousel(props: {
 			await mutate();
 		} catch (e) {
 			console.error(e);
-			setUploadError("Upload failed. Please try again.");
+			setUploadError(t("photo.uploadFailed"));
 		} finally {
 			setUploading(false);
 		}
@@ -209,9 +211,9 @@ export function PersonPhotoCarousel(props: {
 						}`}
 						style={{ zIndex: 6 }}
 						aria-label={
-							isDefault ? "Default photo" : "Set as default photo"
+							isDefault ? t("photo.defaultPhoto") : t("photo.setAsDefault")
 						}
-						title={isDefault ? "Default photo" : "Set as default photo"}
+						title={isDefault ? t("photo.defaultPhoto") : t("photo.setAsDefault")}
 						disabled={heartDisabled}
 						onClick={onHeartClick}
 					>
@@ -221,13 +223,13 @@ export function PersonPhotoCarousel(props: {
 				{dragActive && (
 					<div className="position-absolute top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center bg-white bg-opacity-75">
 						<span className="fw-bold text-primary">
-							Drop to upload photo
+							{t("photo.dropToUpload")}
 						</span>
 					</div>
 				)}
 				{uploading && (
 					<div className="position-absolute top-0 start-0 p-2">
-						<span className="badge bg-primary">Uploading…</span>
+						<span className="badge bg-primary">{t("photo.uploading")}</span>
 					</div>
 				)}
 				{slides.length > 1 && (
@@ -235,7 +237,7 @@ export function PersonPhotoCarousel(props: {
 						<button
 							type="button"
 							className="btn btn-light border btn-sm position-absolute top-50 start-0 translate-middle-y ms-1 rounded-circle px-2"
-							aria-label="Previous photo"
+							aria-label={t("photo.previousPhoto")}
 							onClick={() => goTo(index - 1)}
 						>
 							‹
@@ -243,7 +245,7 @@ export function PersonPhotoCarousel(props: {
 						<button
 							type="button"
 							className="btn btn-light border btn-sm position-absolute top-50 end-0 translate-middle-y me-1 rounded-circle px-2"
-							aria-label="Next photo"
+							aria-label={t("photo.nextPhoto")}
 							onClick={() => goTo(index + 1)}
 						>
 							›
@@ -260,7 +262,7 @@ export function PersonPhotoCarousel(props: {
 										backgroundColor:
 											i === index ? "#0d6efd" : "#fff",
 									}}
-									aria-label={`Go to photo ${i + 1}`}
+									aria-label={t("photo.goToPhoto", { n: i + 1 })}
 									aria-current={i === index || undefined}
 									onClick={() => goTo(i)}
 								/>

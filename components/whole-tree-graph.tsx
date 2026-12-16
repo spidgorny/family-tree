@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import type { WholeTreeLayout } from "../lib/common/whole-tree-layout";
+import { useTranslation } from "../lib/i18n-client";
 
 interface View {
 	x: number;
@@ -25,6 +26,7 @@ export function WholeTreeGraph(props: {
 	focusPersonId?: string;
 }) {
 	const { layout, focusPersonId } = props;
+	const { t } = useTranslation();
 	const containerRef = useRef<HTMLDivElement>(null);
 	const [view, setView] = useState<View>({ x: 0, y: 0, k: 1 });
 	const viewRef = useRef(view);
@@ -174,7 +176,7 @@ export function WholeTreeGraph(props: {
 						fit();
 					}}
 				>
-					Fit all
+					{t("tree.fitAll")}
 				</button>
 				{focusPersonId && (
 					<button
@@ -182,13 +184,13 @@ export function WholeTreeGraph(props: {
 						className="btn btn-light border btn-sm"
 						onClick={() => fit(focusPersonId)}
 					>
-						Center on me
+						{t("tree.centerOnMe")}
 					</button>
 				)}
 				<button
 					type="button"
 					className="btn btn-light border btn-sm px-2"
-					aria-label="Zoom in"
+					aria-label={t("chart.zoomIn")}
 					onClick={() => zoomBy(1.25)}
 				>
 					+
@@ -196,7 +198,7 @@ export function WholeTreeGraph(props: {
 				<button
 					type="button"
 					className="btn btn-light border btn-sm px-2"
-					aria-label="Zoom out"
+					aria-label={t("chart.zoomOut")}
 					onClick={() => zoomBy(1 / 1.25)}
 				>
 					−

@@ -2,17 +2,21 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getPeople } from "../person/[id]/form-actions";
 import { getPageSession, getSessionPerson } from "../../lib/auth-session";
+import { getTranslator } from "../../lib/i18n-server";
 import { layoutWholeTree } from "../../lib/common/whole-tree-layout";
 import { WholeTreeGraph } from "../../components/whole-tree-graph";
 
-export const metadata: Metadata = {
-	title: "Whole tree",
-	description:
-		"The whole family tree — all people, couples, ancestors and descendants in one chart.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+	const t = await getTranslator();
+	return {
+		title: { absolute: `${t("tree.metaTitle")} | Family Tree` },
+		description: t("tree.metaDescription"),
+	};
+}
 
 export default async function WholeTreePage() {
 	const session = await getPageSession();
+	const t = await getTranslator();
 	const sessionPerson = await getSessionPerson(session);
 	const people = await getPeople();
 	const layout = layoutWholeTree(people);
@@ -20,15 +24,13 @@ export default async function WholeTreePage() {
 	return (
 		<div>
 			<div className="d-flex justify-content-between align-items-center my-3">
-				<h4 className="mb-0">Whole family tree</h4>
+				<h4 className="mb-0">{t("tree.heading")}</h4>
 				<Link href="/" className="btn btn-outline-primary btn-sm">
-					Focal chart
+					{t("tree.focalChart")}
 				</Link>
 			</div>
 			<div className="text-muted small mb-2">
-				All {people.length} people in one chart, fitted to screen. Drag to
-				pan, scroll to zoom, click a person to open their page. Use “Center
-				on me” to jump to yourself (highlighted in neon).
+				{t("tree.hint", { count: people.length })}
 			</div>
 			<div className="card">
 				<div className="card-body p-0">

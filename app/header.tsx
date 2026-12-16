@@ -4,6 +4,24 @@ import { PropsWithChildren, useId, useState } from "react";
 import Link from "next/link";
 import { useClientSession } from "../lib/use-client-session";
 import { useMediaQuery } from "usehooks-ts";
+import { useTranslation } from "../lib/i18n-client";
+import type { Locale } from "../lib/i18n";
+
+function LanguageSelect() {
+	const { locale, setLocale, t } = useTranslation();
+	return (
+		<select
+			aria-label={t("header.language")}
+			className="form-select form-select-sm bg-dark text-white border-secondary w-auto"
+			value={locale}
+			onChange={(e) => setLocale(e.target.value as Locale)}
+		>
+			<option value="en">EN</option>
+			<option value="ru">RU</option>
+			<option value="uk">UK</option>
+		</select>
+	);
+}
 
 export function MainHeader() {
 	const isSSR = typeof window === "undefined";
@@ -37,29 +55,30 @@ export function MainHeader() {
 
 function SignInOrOut() {
 	const session = useClientSession();
-	// console.log("session.user", session.user);
+	const { t } = useTranslation();
 
 	if (session.user) {
 		return (
 			<div className="d-flex gap-3 align-items-center">
+				<LanguageSelect />
 				<Link
 					href="/tree"
 					className="text-white text-decoration-none text-nowrap"
 				>
-					Whole tree
+					{t("header.wholeTree")}
 				</Link>
 				<Link
 					href="/changelog"
 					className="text-white text-decoration-none text-nowrap"
 				>
-					Changes
+					{t("header.changes")}
 				</Link>
 				<div>
 					<Link
 						href={`/person/${session.user.id}`}
 						className="text-white text-decoration-none"
 					>
-						Me
+						{t("header.me")}
 					</Link>
 				</div>
 				<SignOut onSuccess={() => session.mutate()} />
@@ -67,13 +86,15 @@ function SignInOrOut() {
 		);
 	}
 	// Logged out: the login card (LoginGuard fallback) is the sign-in entry
-	// point — no duplicate header button/pane needed.
-	return null;
+	// point — no duplicate header button/pane needed. The language switch
+	// stays available so the login screen can be read in any language.
+	return <LanguageSelect />;
 }
 
 function SignInForm(props: { onSuccess: () => void }) {
 	const [error, setError] = useState<Error | null>(null);
 	const uid = useId().replace(/:/g, "");
+	const { t } = useTranslation();
 
 	const signIn = async (e: any) => {
 		e.preventDefault();
@@ -85,7 +106,11 @@ function SignInForm(props: { onSuccess: () => void }) {
 		} catch (e) {
 			console.error(e);
 			setError(
-				e?.response?.data?.status ? new Error(e?.response?.data?.status) : e,
+				new Error(
+					e?.response?.data?.status === "login denied"
+						? t("auth.loginDenied")
+						: t("auth.genericError"),
+				),
 			);
 		}
 	};
@@ -94,21 +119,21 @@ function SignInForm(props: { onSuccess: () => void }) {
 		<form onSubmit={signIn}>
 			<div className="mb-3">
 				<label htmlFor={`${uid}-email`} className="form-label">
-					Email address
+					{t("auth.emailAddress")}
 				</label>
 				<input
 					id={`${uid}-email`}
 					type="email"
 					name="email"
 					className="form-control"
-					placeholder="name@example.com"
+					placeholder={t("auth.placeholderEmail")}
 					autoComplete="email"
 					required
 				/>
 			</div>
 			<div className="mb-3">
 				<label htmlFor={`${uid}-dob`} className="form-label">
-					Date of birth
+					{t("auth.dateOfBirth")}
 				</label>
 				<input
 					id={`${uid}-dob`}
@@ -121,7 +146,7 @@ function SignInForm(props: { onSuccess: () => void }) {
 			</div>
 
 			<button className="btn btn-primary w-100 py-2" type="submit">
-				Sign in
+				{t("auth.signIn")}
 			</button>
 
 			{error && (
@@ -134,6 +159,7 @@ function SignInForm(props: { onSuccess: () => void }) {
 }
 
 function SignOut(props: { onSuccess: () => void }) {
+	const { t } = useTranslation();
 	const signOut = async () => {
 		try {
 			await axios.post("/api/auth/logout");
@@ -149,13 +175,14 @@ function SignOut(props: { onSuccess: () => void }) {
 
 	return (
 		<button onClick={signOut} className="btn btn-outline-secondary text-nowrap">
-			Sign Out
+			{t("header.signOut")}
 		</button>
 	);
 }
 
 export function LoginGuard(props: PropsWithChildren<{ blank?: boolean }>) {
 	const session = useClientSession();
+	const { t } = useTranslation();
 	if (session.user) {
 		return props.children;
 	}
@@ -179,9 +206,7 @@ export function LoginGuard(props: PropsWithChildren<{ blank?: boolean }>) {
 							🌲
 						</div>
 						<h4 className="mb-1">Family Tree</h4>
-						<p className="text-muted mb-0">
-							Sign in to continue to the Pidgornyy/Sigayeva family tree
-						</p>
+						<p className="text-muted mb-0">{t("auth.signInToContinue")}</p>
 					</div>
 					<SignInForm onSuccess={() => session.mutate()} />
 				</div>

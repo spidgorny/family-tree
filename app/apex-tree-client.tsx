@@ -8,6 +8,7 @@ import {
 } from "../components/apextree/settings/Options";
 import { PersonRowNormalized } from "../test/types";
 import { useRouter } from "next/navigation";
+import { useTranslation } from "../lib/i18n-client";
 
 export default function ApexTreeClient(props: {
 	id: string;
@@ -20,6 +21,7 @@ export default function ApexTreeClient(props: {
 	linkMode?: "chart" | "person";
 }) {
 	const router = useRouter();
+	const { t } = useTranslation();
 	const ref = useRef<HTMLDivElement>(null);
 	const graphRef = useRef<any>(null);
 
@@ -61,11 +63,11 @@ export default function ApexTreeClient(props: {
 				return `<div xmlns="http://www.w3.org/1999/xhtml" style="display:contents; width: 100%; height: 100%;">
 <div class="person-card" data-person-id="${node?.id}" style='display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; height: 100%; padding-top: 3px; cursor: pointer; ${nodeBorder} border-radius:5px'>
 <div style="flex-grow: 1;">
-${node.imageUrl ? `<img src="${node.imageUrl}" width="32" height="32" class="rounded-circle d-block mx-auto bg-dark" alt="face"/>` : `<div class="d-block border rounded-circle mx-auto" style="width:32px; height:32px"></div>`}
+${node.imageUrl ? `<img src="${node.imageUrl}" width="32" height="32" class="rounded-circle d-block mx-auto bg-dark" alt="${t("photo.face")}"/>` : `<div class="d-block border rounded-circle mx-auto" style="width:32px; height:32px"></div>`}
 <a href="${nameHref}" style="display: block; font-size: 9pt; text-decoration: none; line-height: 0.9em" class="CleverLink">${content}</a>
 </div>
 <div style="min-height: 0.5em; width: 100%; background-color: ${node?.sex === "1" ? "#8dd7fe" : "#e0b9fe"}; font-size: 8pt">
-<a href="/person/${node?.id}" style="text-decoration: none" class="CleverLink">&gt; more</a>
+<a href="/person/${node?.id}" style="text-decoration: none" class="CleverLink">${t("chart.more")}</a>
 </div>
 </div>
 </div>`;
@@ -165,7 +167,7 @@ ${node.imageUrl ? `<img src="${node.imageUrl}" width="32" height="32" class="rou
 				<button
 					type="button"
 					className="btn btn-light border btn-sm px-2"
-					aria-label="Zoom in"
+					aria-label={t("chart.zoomIn")}
 					onClick={() => zoomBy(1.3)}
 				>
 					+
@@ -173,7 +175,7 @@ ${node.imageUrl ? `<img src="${node.imageUrl}" width="32" height="32" class="rou
 				<button
 					type="button"
 					className="btn btn-light border btn-sm px-2"
-					aria-label="Zoom out"
+					aria-label={t("chart.zoomOut")}
 					onClick={() => zoomBy(1 / 1.3)}
 				>
 					−

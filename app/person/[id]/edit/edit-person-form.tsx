@@ -5,12 +5,14 @@ import { savePerson } from "../form-actions.ts";
 import { PersonRowNormalized } from "../../../../test/types.ts";
 import { utcDate } from "../../../../lib/common/date.ts";
 import { SaveButton } from "spidgorny-react-helpers/save-button.tsx";
+import { useTranslation } from "../../../../lib/i18n-client";
 
 export function EditPersonForm(props: {
 	person: PersonRowNormalized;
 	onClose: () => void;
 }) {
 	const { pending } = useFormStatus();
+	const { t } = useTranslation();
 	return (
 		<form
 			action={async (formData: FormData) => {
@@ -19,7 +21,7 @@ export function EditPersonForm(props: {
 			}}
 		>
 			<label className="form-label d-block mb-3">
-				Email address
+				{t("forms.emailAddress")}
 				<input
 					name="email"
 					type="email"
@@ -29,7 +31,7 @@ export function EditPersonForm(props: {
 				/>
 			</label>
 			<label className="form-label d-block mb-3">
-				First Name
+				{t("person.firstName")}
 				<input
 					name="fn"
 					className="form-control"
@@ -37,7 +39,7 @@ export function EditPersonForm(props: {
 				/>
 			</label>
 			<label className="form-label d-block mb-3">
-				Middle Name
+				{t("person.middleName")}
 				<input
 					name="mn"
 					className="form-control"
@@ -45,7 +47,7 @@ export function EditPersonForm(props: {
 				/>
 			</label>
 			<label className="form-label d-block mb-3">
-				Last Name
+				{t("person.surname")}
 				<input
 					name="sn"
 					className="form-control"
@@ -53,7 +55,7 @@ export function EditPersonForm(props: {
 				/>
 			</label>
 			<div>
-				Sex assigned at birth
+				{t("forms.sexAssignedAtBirth")}
 				<label className="form-label d-block">
 					<input
 						name="sex"
@@ -62,7 +64,7 @@ export function EditPersonForm(props: {
 						value={1}
 						defaultChecked={props.person.sex === "1"}
 					/>{" "}
-					Male
+					{t("person.male")}
 				</label>
 				<label className="form-label d-block">
 					<input
@@ -72,11 +74,11 @@ export function EditPersonForm(props: {
 						value={0}
 						defaultChecked={props.person.sex === "0"}
 					/>{" "}
-					Female
+					{t("person.female")}
 				</label>
 			</div>
 			<label className="form-label d-block mb-3">
-				Location
+				{t("person.location")}
 				<input
 					name="pl_full"
 					className="form-control"
@@ -84,7 +86,7 @@ export function EditPersonForm(props: {
 				/>
 			</label>
 			<label className="form-label d-block mb-3">
-				Occupation
+				{t("person.occupation")}
 				<input
 					name="occu"
 					className="form-control"
@@ -92,7 +94,7 @@ export function EditPersonForm(props: {
 				/>
 			</label>
 			<label className="form-label d-block mb-3">
-				Date of birth ({utcDate(props.person.bfdate)})
+				{t("forms.dateOfBirth", { date: utcDate(props.person.bfdate) ?? "" })}
 				<input
 					name="bfdate"
 					type="date"
@@ -101,7 +103,7 @@ export function EditPersonForm(props: {
 				/>
 			</label>
 			<label className="form-label d-block mb-3">
-				Birth Place
+				{t("person.birthPlace")}
 				<input
 					name="bplace"
 					className="form-control"
@@ -109,7 +111,7 @@ export function EditPersonForm(props: {
 				/>
 			</label>
 			<label className="form-label d-block mb-3">
-				Date of F?
+				{t("forms.dateOfDeath")}
 				<input
 					name="dfdate"
 					type="date"
@@ -118,7 +120,7 @@ export function EditPersonForm(props: {
 				/>
 			</label>
 			<label className="form-label d-block mb-3">
-				Comment
+				{t("person.comment")}
 				<textarea
 					name="comment"
 					className="form-control"
@@ -126,7 +128,7 @@ export function EditPersonForm(props: {
 				></textarea>
 			</label>
 			<label className="form-label d-block mb-3">
-				Death reason
+				{t("person.deathReason")}
 				<textarea
 					name="dreason"
 					className="form-control"
@@ -134,7 +136,7 @@ export function EditPersonForm(props: {
 				></textarea>
 			</label>
 			<SaveButton type="submit" disabled={pending}>
-				Submit
+				{t("common.submit")}
 			</SaveButton>
 		</form>
 	);

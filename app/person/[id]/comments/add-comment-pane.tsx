@@ -9,16 +9,18 @@ import { useClientSession } from "../../../../lib/use-client-session.tsx";
 import { useStateObj } from "spidgorny-react-helpers/use-state-obj.tsx";
 import { Alert } from "react-bootstrap";
 import { SlidingPaneAutoWidth } from "../../../../components/sliding-page-auto-width.tsx";
+import { useTranslation } from "../../../../lib/i18n-client";
 
 export function AddCommentPane(props: { person: PersonRowNormalized }) {
 	const [state, setState] = useState(false);
+	const { t } = useTranslation();
 
 	return (
 		<div>
-			<SaveButton onClick={() => setState(true)}>Add Comment</SaveButton>
+			<SaveButton onClick={() => setState(true)}>{t("panes.addComment")}</SaveButton>
 			<SlidingPaneAutoWidth
 				isOpen={state}
-				title={`Add Comment`}
+				title={t("panes.addComment")}
 				onRequestClose={() => setState(false)}
 			>
 				<AddCommentForm person={props.person} onClose={() => setState(false)} />
@@ -32,6 +34,7 @@ function AddCommentForm(props: {
 	onClose: () => void;
 }) {
 	const session = useClientSession();
+	const { t } = useTranslation();
 	const error = useStateObj<Error | null>(null);
 	const { pending } = useFormStatus();
 	let user = session.user;
@@ -49,7 +52,7 @@ function AddCommentForm(props: {
 			}}
 		>
 			<label className="form-label d-block mb-3">
-				Comment by: <output>{user?.email ?? "nobody"}</output>
+				{t("panes.commentBy")} <output>{user?.email ?? t("panes.nobody")}</output>
 			</label>
 			<label className="form-label d-block mb-3">
 				<textarea
@@ -60,7 +63,7 @@ function AddCommentForm(props: {
 			</label>
 
 			<SaveButton type="submit" className="btn btn-primary" disabled={pending}>
-				Submit
+				{t("common.submit")}
 			</SaveButton>
 
 			<ErrorAlert error={error.value} />

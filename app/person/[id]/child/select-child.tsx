@@ -6,6 +6,7 @@ import { addChild } from "../form-actions.ts";
 import { usePeople } from "../../../../components/use-people.tsx";
 import { PersonPicker } from "../../../../components/person-picker.tsx";
 import { SaveButton } from "spidgorny-react-helpers/save-button.tsx";
+import { useTranslation } from "../../../../lib/i18n-client";
 
 export function SelectChild(props: {
 	to: string;
@@ -14,6 +15,7 @@ export function SelectChild(props: {
 }) {
 	let { people } = usePeople();
 	const [selectedId, setSelectedId] = useState<string | null>(null);
+	const { t } = useTranslation();
 	const { pending } = useFormStatus();
 	return (
 		<form
@@ -30,7 +32,7 @@ export function SelectChild(props: {
 			/>
 			<input type="hidden" name="childId" value={selectedId ?? ""} />
 			<SaveButton type="submit" disabled={pending || !selectedId}>
-				Submit
+				{t("common.submit")}
 			</SaveButton>
 		</form>
 	);
