@@ -125,15 +125,28 @@ export default async function PersonPage(props: {
 	return (
 		<div>
 			<h4 className="mt-3">{t("person.parents")}</h4>
-			<div className="d-flex gap-3 mb-3">
+			<div className="d-flex gap-3 align-items-center">
 				<div style={{ flex: 1 }}>
 					{person.father?.id && <ClickableFace id={person.father.id} />}
 					{!person.father?.id && <AddParentPane id={person.id} type="father" />}
+				</div>
+				<div
+					className="fs-3 fw-bold text-muted"
+					style={{ minWidth: 32, textAlign: "center" }}
+					aria-hidden="true"
+				>
+					+
 				</div>
 				<div style={{ flex: 1 }}>
 					{person.mother?.id && <ClickableFace id={person.mother.id} />}
 					{!person.mother?.id && <AddParentPane id={person.id} type="mother" />}
 				</div>
+			</div>
+			<div
+				className="text-center fs-3 text-muted mb-3"
+				aria-hidden="true"
+			>
+				↓
 			</div>
 
 			<div className="card mb-3 person-details-card">
