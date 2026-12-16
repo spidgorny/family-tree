@@ -113,6 +113,15 @@ export default async function PersonPage(props: {
 		: [];
 	const people = await getPeople();
 	const childrenTree = buildChildrenTreeFrom(people, person.id);
+	// Children recorded via father/mother links but grouped under no spouse.
+	const groupedChildIds = new Set(
+		spouseList.flatMap((s) => (s.child ?? []).map((c) => c.id)),
+	);
+	const leftoverChildren = people.filter(
+		(p) =>
+			(p.father?.id === person.id || p.mother?.id === person.id) &&
+			!groupedChildIds.has(p.id),
+	);
 	return (
 		<div>
 			<h4 className="mt-3">{t("person.parents")}</h4>
@@ -173,13 +182,27 @@ export default async function PersonPage(props: {
 				<h4 className="mt-3">{t("person.descendants")}</h4>
 				<AddSpousePane to={person.id} />
 			</div>
-			{spouseList.map((spouse) => (
-				<SpouseAndChildrenInfo
-					person={person}
-					spouseData={spouse}
-					key={spouse.id}
-				/>
-			))}
+			<div className="d-flex flex-wrap gap-3 mb-3">
+				{spouseList.map((spouse) => (
+					<SpouseAndChildrenInfo
+						person={person}
+						spouseData={spouse}
+						key={spouse.id}
+					/>
+				))}
+				{leftoverChildren.length > 0 && (
+					<div className="card" style={{ flex: "1 1 300px", maxWidth: 420 }}>
+						<div className="card-header fw-semibold">
+							{t("person.children")}
+						</div>
+						<div className="card-body d-flex flex-column gap-2">
+							{leftoverChildren.map((cp) => (
+								<ClickableFace key={cp.id} id={cp.id} />
+							))}
+						</div>
+					</div>
+				)}
+			</div>
 
 			<CommentList person={person} className="mb-3" />
 
