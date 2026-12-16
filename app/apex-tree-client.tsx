@@ -159,7 +159,10 @@ ${node.imageUrl ? `<img src="${node.imageUrl}" width="32" height="32" class="rou
 	}, []);
 
 	return (
-		<div style={{ position: "relative", maxWidth: "100%" }}>
+		<div
+			className="user-select-none"
+			style={{ position: "relative", maxWidth: "100%" }}
+		>
 			<div
 				className="position-absolute top-0 end-0 d-flex flex-column gap-1 p-2"
 				style={{ zIndex: 5 }}

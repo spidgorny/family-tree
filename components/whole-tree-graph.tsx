@@ -127,7 +127,7 @@ export function WholeTreeGraph(props: {
 	return (
 		<div
 			ref={containerRef}
-			className="position-relative overflow-hidden bg-light"
+			className="position-relative overflow-hidden bg-light user-select-none"
 			style={{
 				width: "100%",
 				height: "calc(100vh - 240px)",
